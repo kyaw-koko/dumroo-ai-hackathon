@@ -294,13 +294,19 @@ export function getHealth(): Promise<HealthResponse> {
   return fetchJson<HealthResponse>("/api/health");
 }
 
-export function getDashboard(date?: string): Promise<DashboardResponse> {
+export function getDashboard(date?: string, signal?: AbortSignal): Promise<DashboardResponse> {
   const qs = date ? `?ticker=AAPL&date=${encodeURIComponent(date)}` : "?ticker=AAPL";
-  return fetchJson<DashboardResponse>(`/api/dashboard${qs}`);
+  return fetchJson<DashboardResponse>(`/api/dashboard${qs}`, { signal });
 }
 
-export function getBacktest(dataset: BacktestDataset): Promise<BacktestResponse> {
-  return fetchJson<BacktestResponse>(`/api/backtest?ticker=AAPL&dataset=${encodeURIComponent(dataset)}`);
+export function getBacktest(
+  dataset: BacktestDataset,
+  signal?: AbortSignal
+): Promise<BacktestResponse> {
+  return fetchJson<BacktestResponse>(
+    `/api/backtest?ticker=AAPL&dataset=${encodeURIComponent(dataset)}`,
+    { signal }
+  );
 }
 
 export function getStrategy(): Promise<StrategyResponse> {

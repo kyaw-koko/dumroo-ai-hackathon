@@ -59,17 +59,17 @@ export function BacktestCharts({
         <div className="w-full h-[220px] min-w-0">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={equityCurve} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
-              <CartesianGrid stroke="#E2E8F0" strokeDasharray="3 3" vertical={false} />
+              <CartesianGrid stroke="#232931" strokeDasharray="3 3" vertical={false} />
               <XAxis
                 dataKey="date"
-                tick={{ fill: "#64748B", fontSize: 11 }}
+                tick={{ fill: "#848E9C", fontSize: 11 }}
                 tickLine={false}
-                axisLine={{ stroke: "#E2E8F0" }}
+                axisLine={{ stroke: "#2B3139" }}
                 minTickGap={32}
               />
               <YAxis
                 domain={["auto", "auto"]}
-                tick={{ fill: "#64748B", fontSize: 11 }}
+                tick={{ fill: "#848E9C", fontSize: 11 }}
                 tickLine={false}
                 axisLine={false}
                 width={58}
@@ -77,11 +77,14 @@ export function BacktestCharts({
               />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: "#FFFFFF",
-                  borderColor: "#E2E8F0",
+                  backgroundColor: "#1E2329",
+                  borderColor: "#2B3139",
                   borderRadius: "6px",
                   fontSize: "12px",
+                  color: "#EAECEF",
                 }}
+                itemStyle={{ color: "#EAECEF" }}
+                labelStyle={{ color: "#848E9C" }}
                 formatter={(value: unknown, name: unknown) => {
                   const n = Number(value);
                   const label = name === "equity" ? "Strategy" : "Buy & Hold";
@@ -96,7 +99,7 @@ export function BacktestCharts({
               <Line
                 type="monotone"
                 dataKey="buy_and_hold_equity"
-                stroke="#64748B"
+                stroke="#848E9C"
                 strokeWidth={1.75}
                 strokeDasharray="5 4"
                 dot={false}
@@ -105,7 +108,7 @@ export function BacktestCharts({
               <Line
                 type="monotone"
                 dataKey="equity"
-                stroke="#2563EB"
+                stroke="#F0B90B"
                 strokeWidth={2}
                 dot={false}
                 isAnimationActive={false}
@@ -134,15 +137,15 @@ export function BacktestCharts({
         <div className="w-full h-[220px] min-w-0">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={monthlyData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
-              <CartesianGrid stroke="#E2E8F0" strokeDasharray="3 3" vertical={false} />
+              <CartesianGrid stroke="#232931" strokeDasharray="3 3" vertical={false} />
               <XAxis
                 dataKey="month"
-                tick={{ fill: "#64748B", fontSize: 11 }}
+                tick={{ fill: "#848E9C", fontSize: 11 }}
                 tickLine={false}
-                axisLine={{ stroke: "#E2E8F0" }}
+                axisLine={{ stroke: "#2B3139" }}
               />
               <YAxis
-                tick={{ fill: "#64748B", fontSize: 11 }}
+                tick={{ fill: "#848E9C", fontSize: 11 }}
                 tickLine={false}
                 axisLine={false}
                 width={48}
@@ -150,11 +153,14 @@ export function BacktestCharts({
               />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: "#FFFFFF",
-                  borderColor: "#E2E8F0",
+                  backgroundColor: "#1E2329",
+                  borderColor: "#2B3139",
                   borderRadius: "6px",
                   fontSize: "12px",
+                  color: "#EAECEF",
                 }}
+                itemStyle={{ color: "#EAECEF" }}
+                labelStyle={{ color: "#848E9C" }}
                 formatter={(value: unknown) => {
                   const n = Number(value);
                   return [
@@ -163,10 +169,10 @@ export function BacktestCharts({
                   ];
                 }}
               />
-              <ReferenceLine y={0} stroke="#94A3B8" strokeWidth={1} />
+              <ReferenceLine y={0} stroke="#2B3139" strokeWidth={1} />
               <ReferenceLine
                 y={targetPctDisplay}
-                stroke="#2563EB"
+                stroke="#F0B90B"
                 strokeDasharray="4 4"
                 strokeWidth={1.5}
               />
@@ -174,7 +180,7 @@ export function BacktestCharts({
                 {monthlyData.map((entry) => (
                   <Cell
                     key={entry.month}
-                    fill={entry.returnPct >= 0 ? "#059669" : "#DC2626"}
+                    fill={entry.returnPct >= 0 ? "#0ECB81" : "#F6465D"}
                   />
                 ))}
               </Bar>

@@ -51,8 +51,8 @@ export function AiAnalystCard({
         {result ? (
           <span
             className={
-              result.source === "gemini_live"
-                ? "font-label text-label-sm px-sm py-xs rounded-xs bg-primary-surface text-on-primary-surface border border-border"
+            result.source === "gemini_live"
+                ? "font-label text-label-sm px-sm py-xs rounded-xs bg-primary-surface text-on-primary-surface border border-primary/40"
                 : "font-label text-label-sm px-sm py-xs rounded-xs bg-slate-surface text-on-slate-surface border border-border"
             }
           >
@@ -78,13 +78,13 @@ export function AiAnalystCard({
           }}
           placeholder={placeholder}
           aria-label={placeholder}
-          className="flex-1 px-md py-sm rounded-sm bg-surface text-on-surface border border-border placeholder:text-ink-muted font-body text-body-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+          className="flex-1 px-md py-sm rounded-sm bg-surface-subtle text-on-surface border border-border placeholder:text-ink-muted font-body text-body-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
         />
         <button
           type="button"
           disabled={loading}
           onClick={() => void handleAnalyze()}
-          className="inline-flex items-center justify-center gap-sm px-lg py-sm rounded-sm bg-primary text-on-primary border border-primary hover:opacity-90 disabled:opacity-60 font-label text-label-md shrink-0"
+          className="inline-flex items-center justify-center gap-sm px-lg py-sm rounded-sm bg-primary text-on-primary border border-primary hover:bg-[#F7931A] hover:border-[#F7931A] disabled:opacity-60 font-label text-label-md font-semibold shrink-0 transition-colors"
         >
           <span>{loading ? "Analyzing..." : buttonLabel}</span>
         </button>

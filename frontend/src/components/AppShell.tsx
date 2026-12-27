@@ -8,7 +8,6 @@ import { getHealth } from "@/lib/api";
 
 interface AppShellProps {
   title: string;
-  subtitleMono?: string;
   children: React.ReactNode;
 }
 
@@ -18,7 +17,7 @@ const NAV_ITEMS = [
   { href: "/strategy", label: "Strategy & Methodology", Icon: BookOpen },
 ];
 
-export function AppShell({ title, subtitleMono, children }: AppShellProps) {
+export function AppShell({ title, children }: AppShellProps) {
   const pathname = usePathname();
   const [apiStatus, setApiStatus] = useState<"checking" | "online" | "offline">("checking");
 
@@ -105,20 +104,14 @@ export function AppShell({ title, subtitleMono, children }: AppShellProps) {
         <header className="min-h-14 px-lg md:px-2xl py-sm bg-surface border-b border-border flex flex-wrap items-center justify-between gap-md shrink-0">
           <div className="flex flex-wrap items-center gap-md">
             <h1 className="font-headline text-headline-lg text-on-surface">{title}</h1>
-            <span className="inline-flex items-center px-sm py-xs rounded-xs bg-surface-subtle text-on-surface-subtle border border-border font-label text-label-md">
-              AAPL — US Stocks
+            <span className="inline-flex items-center px-sm py-xs rounded-xs bg-surface-subtle text-on-surface-subtle border border-border font-mono text-mono-sm">
+              AAPL
             </span>
-            {subtitleMono ? (
-              <span className="font-mono text-mono-sm text-slate tabular-nums">{subtitleMono}</span>
-            ) : null}
           </div>
 
           <div className="flex items-center gap-sm">
             <span className="inline-flex items-center px-md py-xs rounded-full bg-surface-subtle text-slate border border-border font-label text-label-sm">
               Simulation Mode
-            </span>
-            <span className="hidden sm:inline-flex items-center px-md py-xs rounded-full bg-surface-subtle text-slate border border-border font-label text-label-sm">
-              Historical Daily Data
             </span>
           </div>
         </header>

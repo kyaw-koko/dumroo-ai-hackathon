@@ -39,7 +39,7 @@ export function ErrorBanner({
       <button
         type="button"
         onClick={onRetry}
-        className="inline-flex items-center gap-xs px-md py-sm rounded-sm bg-surface text-on-surface border border-border hover:bg-surface-subtle font-label text-label-md"
+        className="inline-flex items-center gap-xs px-md py-sm rounded-sm bg-surface-subtle text-on-surface border border-border hover:bg-[#222831] font-label text-label-md"
       >
         <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
         <span>Retry</span>

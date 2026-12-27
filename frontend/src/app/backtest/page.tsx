@@ -20,10 +20,10 @@ type SortKey =
 
 function exitReasonClass(reason: string): string {
   if (reason === "TAKE_PROFIT") {
-    return "bg-emerald-surface text-on-emerald-surface border-emerald";
+    return "bg-emerald-surface text-on-emerald-surface border-emerald/35";
   }
   if (reason.startsWith("STOP_LOSS")) {
-    return "bg-red-surface text-on-red-surface border-red";
+    return "bg-red-surface text-on-red-surface border-red/35";
   }
   return "bg-slate-surface text-on-slate-surface border-border";
 }
@@ -38,22 +38,25 @@ export default function BacktestResultsPage() {
   const [sortAsc, setSortAsc] = useState(true);
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
 
-  const loadBacktest = useCallback(async (ds: BacktestDataset) => {
+  const loadBacktest = useCallback(async (ds: BacktestDataset, signal?: AbortSignal) => {
     setLoading(true);
     setError(null);
     try {
-      const payload = await getBacktest(ds);
+      const payload = await getBacktest(ds, signal);
       setData(payload);
       setExpandedIds({});
     } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") return;
       setError(err instanceof Error ? err.message : "Failed to load backtest results.");
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void loadBacktest(dataset);
+    const controller = new AbortController();
+    void loadBacktest(dataset, controller.signal);
+    return () => controller.abort();
   }, [dataset, loadBacktest]);
 
   function handleSort(key: SortKey) {
@@ -98,19 +101,16 @@ export default function BacktestResultsPage() {
     : 0.04;
 
   return (
-    <AppShell
-      title="Backtest Results"
-      subtitleMono={kpis ? `${kpis.start_date} → ${kpis.end_date}` : undefined}
-    >
+    <AppShell title="Backtest Results">
       {error ? <ErrorBanner message={error} onRetry={() => void loadBacktest(dataset)} /> : null}
       {loading && !data ? <LoadingPanel label="Loading backtest results..." /> : null}
 
       {data && kpis ? (
         <>
           <section aria-label="Dataset Split & Assumptions" className="flex flex-col gap-sm">
-            <div className="bg-surface border border-border rounded px-lg py-md flex flex-wrap items-center justify-between gap-lg">
+            <div className="bg-surface border border-border rounded px-lg py-md flex flex-wrap items-center justify-between gap-md">
               <div
-                className="inline-flex p-xs rounded-sm bg-surface-subtle border border-border gap-xs"
+                className="inline-flex flex-wrap p-xs rounded-sm bg-surface-subtle border border-border gap-xs"
                 role="tablist"
                 aria-label="Backtest Dataset Split"
               >
@@ -121,11 +121,11 @@ export default function BacktestResultsPage() {
                   onClick={() => setDataset("VALIDATION")}
                   className={
                     dataset === "VALIDATION"
-                      ? "px-md py-xs rounded-xs bg-surface text-on-surface border border-border font-label text-label-md tabular-nums transition-colors"
-                      : "px-md py-xs rounded-xs text-slate hover:text-on-surface font-label text-label-md tabular-nums transition-colors"
+                      ? "px-md py-xs rounded-xs bg-primary text-on-primary border border-primary font-semibold font-label text-label-md tabular-nums whitespace-nowrap transition-colors"
+                      : "px-md py-xs rounded-xs text-slate hover:text-on-surface font-label text-label-md tabular-nums whitespace-nowrap transition-colors"
                   }
                 >
-                  Validation (2025-10-14 → 2026-05-20)
+                  Validation · Oct 2025 – May 2026
                 </button>
                 <button
                   type="button"
@@ -134,32 +134,44 @@ export default function BacktestResultsPage() {
                   onClick={() => setDataset("UNSEEN_FINAL_TEST")}
                   className={
                     dataset === "UNSEEN_FINAL_TEST"
-                      ? "inline-flex items-center gap-xs px-md py-xs rounded-xs bg-surface text-on-surface border border-border font-label text-label-md tabular-nums transition-colors"
-                      : "inline-flex items-center gap-xs px-md py-xs rounded-xs text-slate hover:text-on-surface font-label text-label-md tabular-nums transition-colors"
+                      ? "inline-flex items-center gap-xs px-md py-xs rounded-xs bg-primary text-on-primary border border-primary font-semibold font-label text-label-md tabular-nums whitespace-nowrap transition-colors"
+                      : "inline-flex items-center gap-xs px-md py-xs rounded-xs text-slate hover:text-on-surface font-label text-label-md tabular-nums whitespace-nowrap transition-colors"
                   }
                 >
-                  <span>Unseen Final Test (2026-05-21 → 2026-12-24)</span>
-                  <Lock className="w-3.5 h-3.5 text-slate" aria-hidden="true" />
+                  <span>Unseen Final Test · May – Dec 2026</span>
+                  <Lock
+                    className={`w-3.5 h-3.5 ${
+                      dataset === "UNSEEN_FINAL_TEST" ? "text-on-primary" : "text-slate"
+                    }`}
+                    aria-hidden="true"
+                  />
                 </button>
               </div>
+            </div>
 
-              <p className="font-mono text-mono-sm text-ink-muted tabular-nums">
-                Costs: {(data.cost_assumptions.commission_pct * 100).toFixed(2)}% commission +{" "}
-                {(data.cost_assumptions.slippage_pct * 100).toFixed(2)}% slippage per side | Hash:{" "}
-                {data.config_hash.slice(0, 8)}...{data.config_hash.slice(-6)}
-              </p>
+            <div className="flex flex-wrap items-center justify-between gap-sm">
+              <span className="inline-flex items-center px-md py-xs rounded-sm bg-surface-subtle border border-border font-mono text-mono-sm text-on-surface tabular-nums whitespace-nowrap">
+                Fees: {(data.cost_assumptions.commission_pct * 100).toFixed(2)}% commission +{" "}
+                {(data.cost_assumptions.slippage_pct * 100).toFixed(2)}% slippage / side
+              </span>
+
+              {!data.is_frozen_unseen ? (
+                <span className="inline-flex items-center px-md py-xs rounded-sm bg-surface-subtle border border-border font-mono text-mono-sm text-slate tabular-nums whitespace-nowrap">
+                  Config #{data.config_hash.slice(0, 8)}
+                </span>
+              ) : null}
             </div>
 
             {data.is_frozen_unseen ? (
-              <div className="px-lg py-sm rounded-sm bg-primary-surface border border-border flex flex-wrap items-center justify-between gap-md">
+              <div className="px-lg py-sm rounded-sm bg-[#131B2E] border border-[#3B82F6]/60 flex flex-wrap items-center justify-between gap-md">
                 <div className="flex items-center gap-sm">
-                  <Lock className="w-4 h-4 text-on-primary-surface shrink-0" aria-hidden="true" />
-                  <span className="font-label text-label-md text-on-primary-surface font-semibold">
+                  <Lock className="w-4 h-4 text-[#60A5FA] shrink-0" aria-hidden="true" />
+                  <span className="font-label text-label-md text-[#EAECEF] font-semibold">
                     Locked unseen test period — no parameter tuning was performed on this data.
                   </span>
                 </div>
-                <span className="font-mono text-mono-sm px-sm py-xs rounded-xs bg-surface text-on-primary-surface border border-border">
-                  FROZEN HASH: {data.config_hash.slice(0, 12)}
+                <span className="font-mono text-mono-sm px-sm py-xs rounded-xs bg-[#0B0E11] text-[#93C5FD] border border-[#3B82F6]/40 break-all">
+                  FROZEN HASH: {data.config_hash}
                 </span>
               </div>
             ) : (
@@ -323,7 +335,7 @@ export default function BacktestResultsPage() {
                   </table>
                 </div>
 
-                <div className="lg:col-span-3 p-lg rounded-sm bg-canvas border border-border flex flex-col gap-md">
+                <div className="lg:col-span-3 p-lg rounded-sm bg-surface-subtle border border-border flex flex-col gap-md">
                   <span className="font-label text-label-sm text-ink-muted">
                     Return &amp; Win Rate Comparison
                   </span>
@@ -340,7 +352,7 @@ export default function BacktestResultsPage() {
                             +{(row.total_return_pct * 100).toFixed(2)}% · {row.win_rate_display}
                           </span>
                         </div>
-                        <div className="h-2 w-full rounded-xs bg-surface border border-border overflow-hidden">
+                        <div className="h-2 w-full rounded-xs bg-canvas border border-border overflow-hidden">
                           <div
                             className={`h-full ${idx === 0 ? "bg-primary" : "bg-slate"}`}
                             style={{ width: `${widthPct}%` }}
@@ -353,8 +365,8 @@ export default function BacktestResultsPage() {
               </div>
             </article>
           ) : (
-            <article className="bg-surface text-on-surface border border-border rounded p-xl flex items-center gap-md">
-              <Lock className="w-5 h-5 text-on-primary-surface shrink-0" aria-hidden="true" />
+            <article className="bg-[#131B2E] text-on-surface border border-[#3B82F6]/50 rounded p-xl flex items-center gap-md">
+              <Lock className="w-5 h-5 text-[#60A5FA] shrink-0" aria-hidden="true" />
               <div className="flex flex-col gap-xs">
                 <h2 className="font-title text-title-sm text-on-surface">
                   Ablation Restricted to Validation Split
@@ -392,7 +404,7 @@ export default function BacktestResultsPage() {
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Filter by date or exit reason..."
                   aria-label="Filter closed trade ledger by date or exit reason"
-                  className="w-full px-md py-xs rounded-sm bg-surface text-on-surface border border-border placeholder:text-ink-muted font-body text-body-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                  className="w-full px-md py-xs rounded-sm bg-surface-subtle text-on-surface border border-border placeholder:text-ink-muted font-body text-body-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
                 />
               </div>
             </header>
@@ -403,7 +415,7 @@ export default function BacktestResultsPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-border font-label text-label-sm text-ink-muted">
+                    <tr className="bg-surface-subtle border-b border-border font-label text-label-sm text-ink-muted">
                       {(
                         [
                           ["entry_date", "Entry Date", false],
@@ -462,7 +474,7 @@ export default function BacktestResultsPage() {
                       const isExpanded = Boolean(expandedIds[trade.trade_id]);
                       return (
                         <Fragment key={trade.trade_id}>
-                          <tr className="hover:bg-canvas transition-colors">
+                          <tr className="hover:bg-[#222831] transition-colors">
                             <td className="py-md pr-md font-mono text-mono-sm text-on-surface">
                               {trade.entry_date}
                             </td>
@@ -522,7 +534,7 @@ export default function BacktestResultsPage() {
                             </td>
                           </tr>
                           {isExpanded ? (
-                            <tr className="bg-canvas">
+                            <tr className="bg-surface-subtle">
                               <td colSpan={10} className="px-lg py-md font-body text-body-sm text-slate">
                                 Entry Score:{" "}
                                 {trade.entry_score !== null ? trade.entry_score.toFixed(3) : "N/A"}{" "}

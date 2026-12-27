@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ChevronRight, Shield } from "lucide-react";
+import { ChevronRight, Lock, Shield } from "lucide-react";
 import { AiAnalystCard } from "@/components/AiAnalystCard";
 import { AppShell } from "@/components/AppShell";
 import { PriceChartCard } from "@/components/PriceChartCard";
 import { EmptyBox, ErrorBanner, LoadingPanel } from "@/components/StatusViews";
 import { getDashboard, type DashboardResponse, type SignalState } from "@/lib/api";
+import { formatDayRange, formatShortDay } from "@/lib/dates";
 
 const DEMO_JUMPS = [
   { date: "2026-12-24", label: "Latest (2026-12-24)" },
@@ -15,8 +16,8 @@ const DEMO_JUMPS = [
 ];
 
 function signalBadgeClass(signal: SignalState): string {
-  if (signal === "BUY") return "bg-emerald-surface text-on-emerald-surface border-emerald";
-  if (signal === "SELL") return "bg-red-surface text-on-red-surface border-red";
+  if (signal === "BUY") return "bg-emerald-surface text-on-emerald-surface border-emerald/35";
+  if (signal === "SELL") return "bg-red-surface text-on-red-surface border-red/35";
   return "bg-slate-surface text-on-slate-surface border-border";
 }
 
@@ -45,21 +46,24 @@ export default function DecisionDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadDashboard = useCallback(async (date?: string) => {
+  const loadDashboard = useCallback(async (date?: string, signal?: AbortSignal) => {
     setLoading(true);
     setError(null);
     try {
-      const payload = await getDashboard(date);
+      const payload = await getDashboard(date, signal);
       setData(payload);
     } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") return;
       setError(err instanceof Error ? err.message : "Failed to load dashboard.");
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void loadDashboard(selectedDate);
+    const controller = new AbortController();
+    void loadDashboard(selectedDate, controller.signal);
+    return () => controller.abort();
   }, [loadDashboard, selectedDate]);
 
   const snap = data?.decision_snapshot;
@@ -97,7 +101,7 @@ export default function DecisionDashboardPage() {
   const volMarkerPct = Math.min(100, (volThreshold / 0.05) * 100);
 
   return (
-    <AppShell title="Decision Dashboard" subtitleMono={activeDate || undefined}>
+    <AppShell title="Decision Dashboard">
       {error ? (
         <ErrorBanner message={error} onRetry={() => void loadDashboard(selectedDate)} />
       ) : null}
@@ -129,7 +133,7 @@ export default function DecisionDashboardPage() {
                   id="historical-date-select"
                   value={activeDate}
                   onChange={(e) => setSelectedDate(e.target.value)}
-                  className="px-md py-xs rounded-sm bg-surface border border-border font-label text-label-md text-on-surface tabular-nums focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                  className="px-md py-xs rounded-sm bg-surface-subtle border border-border font-label text-label-md text-on-surface tabular-nums focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
                 >
                   {data.available_dates
                     .slice()
@@ -154,8 +158,8 @@ export default function DecisionDashboardPage() {
                     onClick={() => setSelectedDate(jump.date)}
                     className={
                       isSelected
-                        ? "px-md py-xs rounded-sm border border-primary bg-primary text-on-primary font-label text-label-sm tabular-nums transition-colors"
-                        : "px-md py-xs rounded-sm border border-border bg-surface text-slate hover:bg-surface-subtle hover:text-on-surface font-label text-label-sm tabular-nums transition-colors"
+                        ? "px-md py-xs rounded-sm border border-primary bg-primary text-on-primary font-semibold font-label text-label-sm tabular-nums transition-colors"
+                        : "px-md py-xs rounded-sm border border-border bg-surface-subtle text-slate hover:bg-[#222831] hover:text-on-surface font-label text-label-sm tabular-nums transition-colors"
                     }
                   >
                     {jump.label}
@@ -168,8 +172,8 @@ export default function DecisionDashboardPage() {
           <div className="grid grid-cols-1 lg:grid-cols-8 gap-xl items-start">
             <div className="lg:col-span-5 flex flex-col gap-lg min-w-0">
               <article className="bg-surface text-on-surface border border-border rounded p-xl flex flex-col gap-lg">
-                <div className="flex flex-wrap items-start justify-between gap-lg">
-                  <div className="flex items-center gap-md">
+                <div className="flex flex-wrap items-center justify-between gap-md">
+                  <div className="flex flex-wrap items-center gap-md">
                     <span
                       role="status"
                       className={`inline-flex items-center gap-sm px-lg py-sm rounded-sm border ${signalBadgeClass(
@@ -185,22 +189,36 @@ export default function DecisionDashboardPage() {
                       </span>
                     </span>
 
-                    <div className="flex flex-col gap-xs">
-                      <span className="font-label text-label-md text-slate">
-                        Position Status:{" "}
-                        <strong className="font-semibold text-on-surface">
-                          {snap.position_status}
-                        </strong>
+                    <div className="flex flex-wrap items-center gap-sm">
+                      <span
+                        className={
+                          snap.position_status === "LONG"
+                            ? "inline-flex items-center px-sm py-xs rounded-xs bg-emerald-surface text-on-emerald-surface border border-emerald/35 font-label text-label-sm font-semibold whitespace-nowrap"
+                            : "inline-flex items-center px-sm py-xs rounded-xs bg-slate-surface text-on-slate-surface border border-border font-label text-label-sm font-semibold whitespace-nowrap"
+                        }
+                      >
+                        Position: {snap.position_status}
                       </span>
-                      <span className="font-label text-label-sm text-ink-muted tabular-nums">
-                        Evaluation Close: ${snap.risk_preview.price.toFixed(2)} · {snap.date} (
-                        {data.split_label})
+
+                      <span className="font-mono text-mono-sm font-semibold text-on-surface tabular-nums whitespace-nowrap">
+                        Close: ${snap.risk_preview.price.toFixed(2)}
                       </span>
+
+                      {data.split_label === "UNSEEN_FINAL_TEST" || data.split_label === "UNSEEN" ? (
+                        <span className="inline-flex items-center gap-xs px-sm py-xs rounded-xs bg-[#131B2E] text-[#93C5FD] border border-[#3B82F6]/50 font-label text-label-sm font-semibold whitespace-nowrap">
+                          <Lock className="w-3 h-3 text-[#60A5FA]" aria-hidden="true" />
+                          <span>Unseen Test</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center px-sm py-xs rounded-xs bg-surface-subtle text-slate border border-border font-label text-label-sm whitespace-nowrap">
+                          {data.split_label === "VALIDATION" ? "Validation" : "Dev"}
+                        </span>
+                      )}
                     </div>
                   </div>
 
                   {snap.risk_veto.active ? (
-                    <span className="inline-flex items-center gap-xs px-md py-xs rounded-xs bg-amber-surface text-on-amber-surface border border-amber font-label text-label-sm font-semibold">
+                    <span className="inline-flex items-center gap-xs px-md py-xs rounded-xs bg-amber-surface text-on-amber-surface border border-amber/40 font-label text-label-sm font-semibold">
                       RISK VETO ACTIVE
                     </span>
                   ) : null}
@@ -247,14 +265,16 @@ export default function DecisionDashboardPage() {
                 aria-label="Recent 10-Day Decisions"
                 className="bg-surface border border-border rounded p-lg flex flex-col gap-md"
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-md">
                   <h2 className="font-title text-title-sm text-on-surface">
                     Recent {data.recent_decisions.length}-Day Decisions
                   </h2>
                   {data.recent_decisions.length > 0 ? (
-                    <span className="font-label text-label-sm text-ink-muted tabular-nums">
-                      {data.recent_decisions[0].date} to{" "}
-                      {data.recent_decisions[data.recent_decisions.length - 1].date}
+                    <span className="font-label text-label-sm text-ink-muted tabular-nums whitespace-nowrap">
+                      {formatDayRange(
+                        data.recent_decisions[0].date,
+                        data.recent_decisions[data.recent_decisions.length - 1].date
+                      )}
                     </span>
                   ) : null}
                 </div>
@@ -262,25 +282,28 @@ export default function DecisionDashboardPage() {
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-sm">
                   {data.recent_decisions.map((item) => {
                     const isCurrent = item.date === activeDate;
+                    const firstYear = data.recent_decisions[0]?.date.slice(0, 4);
+                    const showYear = Boolean(firstYear && item.date.slice(0, 4) !== firstYear);
                     return (
                       <button
                         key={item.date}
                         type="button"
+                        title={item.date}
                         aria-pressed={isCurrent}
                         onClick={() => setSelectedDate(item.date)}
                         className={
                           isCurrent
                             ? "flex flex-col items-start gap-xs p-sm rounded-sm border border-primary bg-primary-surface text-left transition-colors"
-                            : "flex flex-col items-start gap-xs p-sm rounded-sm border border-border bg-surface hover:bg-surface-subtle text-left transition-colors"
+                            : "flex flex-col items-start gap-xs p-sm rounded-sm border border-border bg-surface-subtle hover:bg-[#222831] text-left transition-colors"
                         }
                       >
                         <div className="w-full flex items-center justify-between gap-xs">
                           <span
-                            className={`font-label text-label-sm tabular-nums ${
+                            className={`font-label text-label-sm tabular-nums whitespace-nowrap ${
                               isCurrent ? "text-on-primary-surface font-semibold" : "text-ink-muted"
                             }`}
                           >
-                            {item.date}
+                            {formatShortDay(item.date, showYear)}
                           </span>
                           <span
                             className={`font-mono text-mono-sm tabular-nums ${
@@ -312,7 +335,7 @@ export default function DecisionDashboardPage() {
               <PriceChartCard priceSeries={data.price_series} selectedDate={activeDate} />
 
               <details className="group bg-surface border border-border rounded">
-                <summary className="flex items-center justify-between gap-md px-lg py-md cursor-pointer list-none hover:bg-surface-subtle rounded">
+                <summary className="flex items-center justify-between gap-md px-lg py-md cursor-pointer list-none hover:bg-[#222831] rounded">
                   <div className="flex items-center gap-sm">
                     <ChevronRight
                       className="w-4 h-4 text-slate transition-transform group-open:rotate-90"
@@ -433,7 +456,13 @@ export default function DecisionDashboardPage() {
                   })}
                 </div>
 
-                <div className="rounded border border-border bg-canvas overflow-hidden">
+                <div
+                  className={
+                    volGate?.veto_triggered
+                      ? "rounded border border-amber/50 bg-amber-surface overflow-hidden"
+                      : "rounded border border-border bg-surface-subtle overflow-hidden"
+                  }
+                >
                   <div className="px-md py-sm bg-surface-subtle border-b border-border flex items-center gap-xs">
                     <Shield className="w-4 h-4 text-amber shrink-0" aria-hidden="true" />
                     <span className="font-label text-label-sm text-on-surface-subtle font-semibold">
@@ -461,7 +490,7 @@ export default function DecisionDashboardPage() {
                     </div>
 
                     <div className="flex flex-col gap-xs">
-                      <div className="relative h-2.5 w-full rounded-xs bg-surface border border-border overflow-hidden">
+                      <div className="relative h-2.5 w-full rounded-xs bg-canvas border border-border overflow-hidden">
                         <div
                           className={`h-full ${volGate?.veto_triggered ? "bg-amber" : "bg-emerald"}`}
                           style={{ width: `${volBarWidthPct}%` }}
@@ -486,14 +515,14 @@ export default function DecisionDashboardPage() {
                       {volGate?.veto_triggered ? (
                         <span
                           role="status"
-                          className="inline-flex items-center gap-xs px-md py-xs rounded-xs bg-amber-surface text-on-amber-surface border border-amber font-label text-label-sm font-semibold tabular-nums"
+                          className="inline-flex items-center gap-xs px-md py-xs rounded-xs bg-amber-surface text-on-amber-surface border border-amber/40 font-label text-label-sm font-semibold tabular-nums"
                         >
                           RISK VETO ACTIVE (&gt;= {(volThreshold * 100).toFixed(2)}% Limit)
                         </span>
                       ) : (
                         <span
                           role="status"
-                          className="inline-flex items-center gap-xs px-md py-xs rounded-xs bg-emerald-surface text-on-emerald-surface border border-emerald font-label text-label-sm tabular-nums"
+                          className="inline-flex items-center gap-xs px-md py-xs rounded-xs bg-emerald-surface text-on-emerald-surface border border-emerald/35 font-label text-label-sm tabular-nums"
                         >
                           CLEAR (Below {(volThreshold * 100).toFixed(2)}% Veto)
                         </span>
@@ -510,7 +539,7 @@ export default function DecisionDashboardPage() {
                 </header>
 
                 <div className="grid grid-cols-2 gap-md pt-xs">
-                  <div className="p-md rounded-sm bg-canvas border border-border flex flex-col gap-xs">
+                  <div className="p-md rounded-sm bg-surface-subtle border border-border flex flex-col gap-xs">
                     <span className="font-label text-label-sm text-ink-muted">Simulated Size</span>
                     <span className="font-title text-title-sm text-on-surface tabular-nums">
                       {snap.risk_preview.position_size_shares} shares ($
@@ -521,21 +550,21 @@ export default function DecisionDashboardPage() {
                       )
                     </span>
                   </div>
-                  <div className="p-md rounded-sm bg-canvas border border-border flex flex-col gap-xs">
+                  <div className="p-md rounded-sm bg-surface-subtle border border-border flex flex-col gap-xs">
                     <span className="font-label text-label-sm text-ink-muted">Stop-Loss</span>
                     <span className="font-title text-title-sm text-on-red-surface tabular-nums">
                       ${snap.risk_preview.stop_loss_price.toFixed(2)} (-
                       {(snap.risk_preview.stop_loss_pct * 100).toFixed(1)}%)
                     </span>
                   </div>
-                  <div className="p-md rounded-sm bg-canvas border border-border flex flex-col gap-xs">
+                  <div className="p-md rounded-sm bg-surface-subtle border border-border flex flex-col gap-xs">
                     <span className="font-label text-label-sm text-ink-muted">Take-Profit</span>
                     <span className="font-title text-title-sm text-on-emerald-surface tabular-nums">
                       ${snap.risk_preview.take_profit_price.toFixed(2)} (+
                       {(snap.risk_preview.take_profit_pct * 100).toFixed(1)}%)
                     </span>
                   </div>
-                  <div className="p-md rounded-sm bg-canvas border border-border flex flex-col gap-xs">
+                  <div className="p-md rounded-sm bg-surface-subtle border border-border flex flex-col gap-xs">
                     <span className="font-label text-label-sm text-ink-muted">Max Risk/Trade</span>
                     <span className="font-title text-title-sm text-on-surface tabular-nums">
                       ${snap.risk_preview.max_risk_dollars.toFixed(2)} (
@@ -545,7 +574,7 @@ export default function DecisionDashboardPage() {
                       %)
                     </span>
                   </div>
-                  <div className="p-md rounded-sm bg-canvas border border-border flex flex-col gap-xs">
+                  <div className="p-md rounded-sm bg-surface-subtle border border-border flex flex-col gap-xs">
                     <span className="font-label text-label-sm text-ink-muted">
                       Portfolio Exposure
                     </span>
@@ -554,7 +583,7 @@ export default function DecisionDashboardPage() {
                       {(snap.risk_preview.max_exposure_pct * 100).toFixed(0)}%)
                     </span>
                   </div>
-                  <div className="p-md rounded-sm bg-canvas border border-border flex flex-col gap-xs">
+                  <div className="p-md rounded-sm bg-surface-subtle border border-border flex flex-col gap-xs">
                     <span className="font-label text-label-sm text-ink-muted">
                       Drawdown Circuit Breaker
                     </span>

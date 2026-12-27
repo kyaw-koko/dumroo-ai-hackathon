@@ -46,6 +46,8 @@ def test_ai_analyze_decision_and_backtest_fallback_without_key(monkeypatch: pyte
         assert bt_body["source"] == "deterministic_fallback"
         assert bt_body["model"] is None
         assert "UNSEEN_FINAL_TEST" in bt_body["summary"]
+        assert "-$376.95" in bt_body["summary"]
+        assert "$-" not in bt_body["summary"]
 
 
 def test_ai_analyze_live_gemini_and_error_fallback(monkeypatch: pytest.MonkeyPatch) -> None:

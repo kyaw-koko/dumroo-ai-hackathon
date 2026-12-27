@@ -133,9 +133,11 @@ def _deterministic_backtest_fallback(summary_payload: dict[str, Any]) -> dict[st
     is_unseen = bool(summary_payload.get("is_frozen_unseen"))
 
     lock_note = "locked with frozen config_hash" if is_unseen else "Validation evaluation split"
+    net_profit = float(kpis["net_profit"])
+    net_profit_str = f"{'+' if net_profit >= 0 else '-'}${abs(net_profit):,.2f}"
     summary = (
         f"{dataset} ({kpis['start_date']} to {kpis['end_date']}, {lock_note}) recorded "
-        f"net profit ${kpis['net_profit']:+,.2f} ({kpis['total_return_pct']:+.2%}) vs. "
+        f"net profit {net_profit_str} ({kpis['total_return_pct']:+.2%}) vs. "
         f"Buy-and-Hold {kpis['buy_and_hold_return_pct']:+.2%}."
     )
     bullets = [
