@@ -1,0 +1,700 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Decision Dashboard — Trading Decision Lab</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#2563EB',
+        'on-primary': '#FFFFFF',
+        'primary-surface': '#EFF6FF',
+        'on-primary-surface': '#1D4ED8',
+        'canvas': '#F8FAFC',
+        'on-canvas': '#0F172A',
+        'surface': '#FFFFFF',
+        'on-surface': '#0F172A',
+        'surface-subtle': '#F1F5F9',
+        'on-surface-subtle': '#334155',
+        'border': '#E2E8F0',
+        'sidebar': '#0F172A',
+        'on-sidebar': '#F8FAFC',
+        'sidebar-border': '#1E293B',
+        'sidebar-muted': '#94A3B8',
+        'sidebar-active': '#1E293B',
+        'emerald': '#059669',
+        'emerald-surface': '#ECFDF5',
+        'on-emerald-surface': '#065F46',
+        'red': '#DC2626',
+        'red-surface': '#FEF2F2',
+        'on-red-surface': '#991B1B',
+        'amber': '#D97706',
+        'amber-surface': '#FFFBEB',
+        'on-amber-surface': '#92400E',
+        'slate': '#475569',
+        'slate-surface': '#F1F5F9',
+        'on-slate-surface': '#334155',
+        'ink-muted': '#64748B',
+      },
+      borderRadius: {
+        'xs': '4px',
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'section': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'metric': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['16px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'metric-xl': ['28px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'metric-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'panel-toggle': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-toggle': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-toggle': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-canvas text-on-canvas font-body antialiased">
+
+  <div class="min-h-[1024px] flex bg-canvas" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Persistent Left Sidebar (240px) -->
+    <aside class="w-60 shrink-0 min-h-[1024px] bg-sidebar border-r border-sidebar-border flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div>
+        <!-- Brand Header -->
+        <div class="h-14 px-lg flex items-center gap-sm border-b border-sidebar-border">
+          <div class="w-6 h-6 rounded-xs bg-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-on-primary text-title-sm" aria-hidden="true">candlestick_chart</span>
+          </div>
+          <span class="font-title text-title-sm text-on-sidebar tracking-tight">Trading Decision Lab</span>
+        </div>
+
+        <!-- Primary Navigation (3 items) -->
+        <nav aria-label="Primary Navigation" class="p-md flex flex-col gap-xs">
+          <a href="#decision-dashboard" aria-current="page" class="flex items-center gap-md px-md py-sm rounded-sm bg-sidebar-active text-on-sidebar border border-sidebar-border transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-headline-md text-primary" aria-hidden="true">analytics</span>
+            <span class="font-label text-label-md">Decision Dashboard</span>
+          </a>
+          <a href="#backtest-results" class="flex items-center gap-md px-md py-sm rounded-sm text-sidebar-muted hover:text-on-sidebar hover:bg-sidebar-active transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">query_stats</span>
+            <span class="font-label text-label-md">Backtest Results</span>
+          </a>
+          <a href="#strategy-methodology" class="flex items-center gap-md px-md py-sm rounded-sm text-sidebar-muted hover:text-on-sidebar hover:bg-sidebar-active transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">menu_book</span>
+            <span class="font-label text-label-md">Strategy &amp; Methodology</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Sidebar Footer -->
+      <div class="p-lg border-t border-sidebar-border flex flex-col gap-sm">
+        <div class="flex items-center justify-between">
+          <span class="font-label text-label-sm text-sidebar-muted">Historical Simulation</span>
+        </div>
+        <div class="flex items-center gap-sm">
+          <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="API Connected" class="inline-block w-2 h-2 rounded-full bg-emerald shrink-0"></span>
+          <span class="font-label text-label-sm text-on-sidebar">API Connected</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Analytical Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col bg-canvas">
+
+      <!-- Top Bar -->
+      <header class="h-14 px-2xl bg-surface border-b border-border flex items-center justify-between gap-lg shrink-0">
+        <div class="flex items-center gap-md">
+          <h1 class="font-headline text-headline-lg text-on-surface">Decision Dashboard</h1>
+          <span class="inline-flex items-center px-sm py-xs rounded-xs bg-surface-subtle text-on-surface-subtle border border-border font-label text-label-md">
+            AAPL — US Stocks
+          </span>
+          <span id="topbar-date" class="font-mono text-mono-sm text-slate tabular-nums">2025-10-14</span>
+        </div>
+
+        <div class="flex items-center gap-sm">
+          <span class="inline-flex items-center px-md py-xs rounded-full bg-surface-subtle text-slate border border-border font-label text-label-sm">
+            Simulation Mode
+          </span>
+          <span class="inline-flex items-center px-md py-xs rounded-full bg-surface-subtle text-slate border border-border font-label text-label-sm">
+            Historical Daily Data
+          </span>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="flex-1 p-2xl flex flex-col gap-xl max-w-screen-2xl">
+
+        <!-- Top Control Row -->
+        <section aria-label="Simulation Controls" class="bg-surface border border-border rounded px-lg py-md flex flex-wrap items-center justify-between gap-lg">
+          <div class="flex flex-wrap items-center gap-lg">
+            <!-- Read-only Ticker Box -->
+            <div class="flex items-center gap-sm">
+              <span class="font-label text-label-md text-ink-muted">Ticker</span>
+              <div class="px-md py-xs rounded-sm bg-surface-subtle border border-border font-label text-label-md text-on-surface">
+                AAPL (Apple Inc.)
+              </div>
+            </div>
+
+            <!-- Historical Date Dropdown -->
+            <div class="flex items-center gap-sm">
+              <label for="historical-date-select" class="font-label text-label-md text-ink-muted">Historical Date</label>
+              <select id="historical-date-select" class="px-md py-xs pr-section rounded-sm bg-surface border border-border font-label text-label-md text-on-surface tabular-nums focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+                <option value="2025-10-14" selected>2025-10-14 (Validation)</option>
+                <option value="2026-12-24">2026-12-24 (Latest)</option>
+                <option value="2025-04-04">2025-04-04 (Volatility Veto)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 3 Compact Quick-Jump Pills -->
+          <div class="flex flex-wrap items-center gap-sm" role="group" aria-label="Quick-jump dates">
+            <button type="button" data-jump-date="2026-12-24" class="quick-jump-pill px-md py-xs rounded-sm border border-border bg-surface text-slate hover:bg-surface-subtle hover:text-on-surface font-label text-label-sm tabular-nums transition-colors duration-state-change ease-state-change">
+              Latest (2026-12-24)
+            </button>
+            <button type="button" data-jump-date="2025-10-14" aria-pressed="true" class="quick-jump-pill px-md py-xs rounded-sm border border-primary bg-primary text-on-primary font-label text-label-sm tabular-nums transition-colors duration-state-change ease-state-change">
+              Sample BUY (2025-10-14)
+            </button>
+            <button type="button" data-jump-date="2025-04-04" class="quick-jump-pill px-md py-xs rounded-sm border border-border bg-surface text-slate hover:bg-surface-subtle hover:text-on-surface font-label text-label-sm tabular-nums transition-colors duration-state-change ease-state-change">
+              Volatility Veto (2025-04-04)
+            </button>
+          </div>
+        </section>
+
+        <!-- Asymmetric Two-Column Layout (~62% Left / ~38% Right via 5/8 and 3/8 tracks) -->
+        <div class="grid grid-cols-1 lg:grid-cols-8 gap-xl items-start">
+
+          <!-- LEFT COLUMN (~62.5%) -->
+          <div class="lg:col-span-5 flex flex-col gap-lg">
+
+            <!-- 1. Decision Hero Card -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="outlined" class="bg-surface text-on-surface border border-border rounded p-xl flex flex-col gap-lg">
+              <div class="flex flex-wrap items-start justify-between gap-lg">
+                <div class="flex items-center gap-md">
+                  <!-- Large Emerald Badge BUY -->
+                  <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-sm px-lg py-sm rounded-sm bg-emerald-surface text-on-emerald-surface border border-emerald">
+                    <span class="w-2 h-2 rounded-full bg-emerald" aria-hidden="true"></span>
+                    <span data-design-text-token="headline-lg" class="font-headline text-headline-lg font-bold tracking-tight">BUY</span>
+                  </span>
+
+                  <div class="flex flex-col gap-xs">
+                    <span class="font-label text-label-md text-slate">Position Status: <strong class="font-semibold text-on-surface">FLAT</strong></span>
+                    <span class="font-label text-label-sm text-ink-muted tabular-nums">Evaluation Close: $246.67 · 2025-10-14</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Key Metrics Row -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-lg pt-md border-t border-border">
+                <div class="flex flex-col gap-xs">
+                  <span class="font-label text-label-md text-ink-muted">Weighted Decision Score</span>
+                  <span class="font-metric text-metric-xl text-on-surface tabular-nums">+0.343</span>
+                  <span class="font-label text-label-sm text-ink-muted">Weighted Factor Score — not a probability of profit</span>
+                </div>
+                <div class="flex flex-col gap-xs">
+                  <span class="font-label text-label-md text-ink-muted">Entry Threshold</span>
+                  <span class="font-metric text-metric-md text-on-emerald-surface tabular-nums">&gt;= +0.25</span>
+                  <span class="font-label text-label-sm text-ink-muted">Long entry gate</span>
+                </div>
+                <div class="flex flex-col gap-xs">
+                  <span class="font-label text-label-md text-ink-muted">Exit Threshold</span>
+                  <span class="font-metric text-metric-md text-slate tabular-nums">&lt;= -0.10</span>
+                  <span class="font-label text-label-sm text-ink-muted">Position exit trigger</span>
+                </div>
+              </div>
+
+              <!-- Plain-Language Rationale Box -->
+              <div class="p-md rounded-sm bg-surface-subtle border border-border">
+                <p class="font-body text-body-sm text-on-surface tabular-nums">
+                  BUY: Weighted score +0.343 met entry threshold (+0.25) and cleared the volatility gate (1.95% &lt; 3.50%), led by Trend (+0.289).
+                </p>
+              </div>
+            </article>
+
+            <!-- 2. Recent 10-Day Decisions Strip -->
+            <section aria-label="Recent 10-Day Decisions" class="bg-surface border border-border rounded p-lg flex flex-col gap-md">
+              <div class="flex items-center justify-between">
+                <h2 class="font-title text-title-sm text-on-surface">Recent 10-Day Decisions</h2>
+                <span class="font-label text-label-sm text-ink-muted tabular-nums">2025-10-01 to 2025-10-14</span>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-5 gap-sm">
+                <button type="button" class="day-pill flex flex-col items-start gap-xs p-sm rounded-sm border border-border bg-surface hover:bg-surface-subtle text-left transition-colors duration-state-change">
+                  <div class="w-full flex items-center justify-between gap-xs">
+                    <span class="font-label text-label-sm text-ink-muted tabular-nums">2025-10-01</span>
+                    <span class="font-mono text-mono-sm text-slate tabular-nums">+0.112</span>
+                  </div>
+                  <span class="px-sm py-xs rounded-xs bg-slate-surface text-on-slate-surface font-label text-label-sm whitespace-nowrap">STAY OUT</span>
+                </button>
+                <button type="button" class="day-pill flex flex-col items-start gap-xs p-sm rounded-sm border border-border bg-surface hover:bg-surface-subtle text-left transition-colors duration-state-change">
+                  <div class="w-full flex items-center justify-between gap-xs">
+                    <span class="font-label text-label-sm text-ink-muted tabular-nums">2025-10-02</span>
+                    <span class="font-mono text-mono-sm text-slate tabular-nums">+0.148</span>
+                  </div>
+                  <span class="px-sm py-xs rounded-xs bg-slate-surface text-on-slate-surface font-label text-label-sm whitespace-nowrap">STAY OUT</span>
+                </button>
+                <button type="button" class="day-pill flex flex-col items-start gap-xs p-sm rounded-sm border border-border bg-surface hover:bg-surface-subtle text-left transition-colors duration-state-change">
+                  <div class="w-full flex items-center justify-between gap-xs">
+                    <span class="font-label text-label-sm text-ink-muted tabular-nums">2025-10-03</span>
+                    <span class="font-mono text-mono-sm text-slate tabular-nums">+0.184</span>
+                  </div>
+                  <span class="px-sm py-xs rounded-xs bg-slate-surface text-on-slate-surface font-label text-label-sm whitespace-nowrap">STAY OUT</span>
+                </button>
+                <button type="button" class="day-pill flex flex-col items-start gap-xs p-sm rounded-sm border border-border bg-surface hover:bg-surface-subtle text-left transition-colors duration-state-change">
+                  <div class="w-full flex items-center justify-between gap-xs">
+                    <span class="font-label text-label-sm text-ink-muted tabular-nums">2025-10-06</span>
+                    <span class="font-mono text-mono-sm text-slate tabular-nums">+0.209</span>
+                  </div>
+                  <span class="px-sm py-xs rounded-xs bg-slate-surface text-on-slate-surface font-label text-label-sm whitespace-nowrap">STAY OUT</span>
+                </button>
+                <button type="button" class="day-pill flex flex-col items-start gap-xs p-sm rounded-sm border border-border bg-surface hover:bg-surface-subtle text-left transition-colors duration-state-change">
+                  <div class="w-full flex items-center justify-between gap-xs">
+                    <span class="font-label text-label-sm text-ink-muted tabular-nums">2025-10-07</span>
+                    <span class="font-mono text-mono-sm text-slate tabular-nums">+0.195</span>
+                  </div>
+                  <span class="px-sm py-xs rounded-xs bg-slate-surface text-on-slate-surface font-label text-label-sm whitespace-nowrap">STAY OUT</span>
+                </button>
+                <button type="button" class="day-pill flex flex-col items-start gap-xs p-sm rounded-sm border border-border bg-surface hover:bg-surface-subtle text-left transition-colors duration-state-change">
+                  <div class="w-full flex items-center justify-between gap-xs">
+                    <span class="font-label text-label-sm text-ink-muted tabular-nums">2025-10-08</span>
+                    <span class="font-mono text-mono-sm text-slate tabular-nums">+0.221</span>
+                  </div>
+                  <span class="px-sm py-xs rounded-xs bg-slate-surface text-on-slate-surface font-label text-label-sm whitespace-nowrap">STAY OUT</span>
+                </button>
+                <button type="button" class="day-pill flex flex-col items-start gap-xs p-sm rounded-sm border border-border bg-surface hover:bg-surface-subtle text-left transition-colors duration-state-change">
+                  <div class="w-full flex items-center justify-between gap-xs">
+                    <span class="font-label text-label-sm text-ink-muted tabular-nums">2025-10-09</span>
+                    <span class="font-mono text-mono-sm text-slate tabular-nums">+0.238</span>
+                  </div>
+                  <span class="px-sm py-xs rounded-xs bg-slate-surface text-on-slate-surface font-label text-label-sm whitespace-nowrap">STAY OUT</span>
+                </button>
+                <button type="button" class="day-pill flex flex-col items-start gap-xs p-sm rounded-sm border border-border bg-surface hover:bg-surface-subtle text-left transition-colors duration-state-change">
+                  <div class="w-full flex items-center justify-between gap-xs">
+                    <span class="font-label text-label-sm text-ink-muted tabular-nums">2025-10-10</span>
+                    <span class="font-mono text-mono-sm text-on-emerald-surface tabular-nums">+0.276</span>
+                  </div>
+                  <span class="px-sm py-xs rounded-xs bg-emerald-surface text-on-emerald-surface font-label text-label-sm whitespace-nowrap">BUY</span>
+                </button>
+                <button type="button" class="day-pill flex flex-col items-start gap-xs p-sm rounded-sm border border-border bg-surface hover:bg-surface-subtle text-left transition-colors duration-state-change">
+                  <div class="w-full flex items-center justify-between gap-xs">
+                    <span class="font-label text-label-sm text-ink-muted tabular-nums">2025-10-13</span>
+                    <span class="font-mono text-mono-sm text-on-emerald-surface tabular-nums">+0.311</span>
+                  </div>
+                  <span class="px-sm py-xs rounded-xs bg-emerald-surface text-on-emerald-surface font-label text-label-sm whitespace-nowrap">BUY</span>
+                </button>
+                <button type="button" aria-pressed="true" class="day-pill flex flex-col items-start gap-xs p-sm rounded-sm border border-primary bg-primary-surface text-left transition-colors duration-state-change">
+                  <div class="w-full flex items-center justify-between gap-xs">
+                    <span class="font-label text-label-sm text-on-primary-surface tabular-nums font-semibold">2025-10-14</span>
+                    <span class="font-mono text-mono-sm text-on-emerald-surface tabular-nums">+0.343</span>
+                  </div>
+                  <span class="px-sm py-xs rounded-xs bg-emerald-surface text-on-emerald-surface font-label text-label-sm whitespace-nowrap">BUY</span>
+                </button>
+              </div>
+            </section>
+
+            <!-- 3. Historical Price Chart Card -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="outlined" class="bg-surface text-on-surface border border-border rounded p-xl flex flex-col gap-md">
+              <header class="flex flex-wrap items-center justify-between gap-md">
+                <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">
+                  AAPL Daily Price &amp; Moving Averages (180d Window)
+                </h2>
+                <div class="flex items-center gap-lg">
+                  <div class="flex items-center gap-xs">
+                    <span class="w-3 h-0.5 bg-on-surface inline-block" aria-hidden="true"></span>
+                    <span class="font-label text-label-sm text-slate">Close</span>
+                  </div>
+                  <div class="flex items-center gap-xs">
+                    <span class="w-3 h-0.5 bg-primary inline-block" aria-hidden="true"></span>
+                    <span class="font-label text-label-sm text-slate">SMA20</span>
+                  </div>
+                  <div class="flex items-center gap-xs">
+                    <span class="w-3 h-0.5 bg-amber inline-block" aria-hidden="true"></span>
+                    <span class="font-label text-label-sm text-slate">SMA50</span>
+                  </div>
+                </div>
+              </header>
+
+              <!-- Crisp SVG Line Chart (Zero Gradients, Zero Glow) -->
+              <div class="w-full">
+                <svg viewBox="0 0 680 220" class="w-full h-auto block" role="img" aria-label="AAPL Daily Price, SMA20, and SMA50 over 180-day window with marker at 2025-10-14">
+                  <!-- Horizontal Gridlines -->
+                  <line x1="48" y1="24" x2="664" y2="24" stroke="#E2E8F0" stroke-width="1"></line>
+                  <line x1="48" y1="68" x2="664" y2="68" stroke="#E2E8F0" stroke-width="1"></line>
+                  <line x1="48" y1="112" x2="664" y2="112" stroke="#E2E8F0" stroke-width="1"></line>
+                  <line x1="48" y1="156" x2="664" y2="156" stroke="#E2E8F0" stroke-width="1"></line>
+                  <line x1="48" y1="192" x2="664" y2="192" stroke="#E2E8F0" stroke-width="1"></line>
+
+                  <!-- Y-Axis Labels -->
+                  <text x="40" y="28" text-anchor="end" fill="#64748B" font-family="Inter, sans-serif" font-size="11" class="tabular-nums">$260</text>
+                  <text x="40" y="72" text-anchor="end" fill="#64748B" font-family="Inter, sans-serif" font-size="11" class="tabular-nums">$245</text>
+                  <text x="40" y="116" text-anchor="end" fill="#64748B" font-family="Inter, sans-serif" font-size="11" class="tabular-nums">$230</text>
+                  <text x="40" y="160" text-anchor="end" fill="#64748B" font-family="Inter, sans-serif" font-size="11" class="tabular-nums">$215</text>
+                  <text x="40" y="196" text-anchor="end" fill="#64748B" font-family="Inter, sans-serif" font-size="11" class="tabular-nums">$200</text>
+
+                  <!-- Dashed Vertical Marker at 2025-10-14 -->
+                  <line x1="596" y1="18" x2="596" y2="192" stroke="#059669" stroke-width="1.5" stroke-dasharray="4 4"></line>
+                  <rect x="556" y="4" width="80" height="18" rx="4" fill="#ECFDF5" stroke="#059669" stroke-width="1"></rect>
+                  <text x="596" y="16" text-anchor="middle" fill="#065F46" font-family="Source Code Pro, monospace" font-size="10" font-weight="600">2025-10-14</text>
+
+                  <!-- SMA50 Line (Amber #D97706) -->
+                  <polyline fill="none" stroke="#D97706" stroke-width="1.75" points="52,166 96,163 140,159 184,154 228,151 272,146 316,141 360,137 404,132 448,125 492,118 536,112 580,104 596,100 624,96 660,91"></polyline>
+
+                  <!-- SMA20 Line (Cobalt #2563EB) -->
+                  <polyline fill="none" stroke="#2563EB" stroke-width="1.75" points="52,158 96,152 140,149 184,140 228,136 272,126 316,120 360,115 404,106 448,98 492,92 536,85 580,76 596,72 624,66 660,60"></polyline>
+
+                  <!-- Close Price Line (Dark Slate #0F172A) -->
+                  <polyline fill="none" stroke="#0F172A" stroke-width="2" points="52,154 74,149 96,155 118,144 140,147 162,135 184,132 206,138 228,128 250,118 272,121 294,114 316,108 338,116 360,104 382,99 404,95 426,88 448,92 470,83 492,79 514,82 536,74 558,69 580,66 596,63 624,57 642,54 660,48"></polyline>
+
+                  <!-- Selected Date Point -->
+                  <circle cx="596" cy="63" r="4" fill="#059669" stroke="#FFFFFF" stroke-width="1.5"></circle>
+
+                  <!-- X-Axis Labels -->
+                  <text x="52" y="212" text-anchor="start" fill="#64748B" font-family="Inter, sans-serif" font-size="11" class="tabular-nums">2025-04-21</text>
+                  <text x="200" y="212" text-anchor="middle" fill="#64748B" font-family="Inter, sans-serif" font-size="11" class="tabular-nums">2025-06-05</text>
+                  <text x="350" y="212" text-anchor="middle" fill="#64748B" font-family="Inter, sans-serif" font-size="11" class="tabular-nums">2025-07-21</text>
+                  <text x="500" y="212" text-anchor="middle" fill="#64748B" font-family="Inter, sans-serif" font-size="11" class="tabular-nums">2025-09-04</text>
+                  <text x="660" y="212" text-anchor="end" fill="#64748B" font-family="Inter, sans-serif" font-size="11" class="tabular-nums">2025-10-28</text>
+                </svg>
+              </div>
+            </article>
+
+            <!-- 4. Collapsible "Decision Logic & Reason Codes" Accordion -->
+            <details data-component-id="accordion-single" data-component-type="accordion" data-component-variant="single" class="group bg-surface border border-border rounded">
+              <summary class="flex items-center justify-between gap-md px-lg py-md cursor-pointer list-none hover:bg-surface-subtle transition-colors duration-state-change ease-state-change rounded">
+                <div class="flex items-center gap-sm">
+                  <span class="material-symbols-outlined text-slate text-headline-md transition-transform duration-panel-toggle group-open:rotate-90" aria-hidden="true">chevron_right</span>
+                  <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Decision Logic &amp; Reason Codes</span>
+                </div>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-sm py-xs rounded-xs bg-emerald-surface text-on-emerald-surface border border-border">ENTRY_SIGNAL_CONFIRMED</span>
+              </summary>
+              <div class="px-lg pb-lg pt-md border-t border-border flex flex-col gap-sm">
+                <div class="flex items-center justify-between font-body text-body-sm">
+                  <span class="font-mono text-mono-sm text-on-surface">ENTRY_SIGNAL_CONFIRMED</span>
+                  <span class="text-slate tabular-nums">Weighted score +0.343 &gt;= +0.250 threshold</span>
+                </div>
+                <div class="flex items-center justify-between font-body text-body-sm">
+                  <span class="font-mono text-mono-sm text-on-surface">VOLATILITY_GATE_CLEAR</span>
+                  <span class="text-slate tabular-nums">ATR14/Close 1.95% &lt; 3.50% veto limit</span>
+                </div>
+                <div class="flex items-center justify-between font-body text-body-sm">
+                  <span class="font-mono text-mono-sm text-on-surface">POSITION_TRANSITION</span>
+                  <span class="text-slate tabular-nums">FLAT -&gt; LONG (10 shares @ $246.67)</span>
+                </div>
+              </div>
+            </details>
+
+            <!-- 5. Compact White Card: "AI Research Analyst (Read-Only)" -->
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface text-on-surface border border-border rounded p-xl flex flex-col gap-md">
+              <header class="flex items-center justify-between gap-md">
+                <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">AI Research Analyst (Read-Only)</h2>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-xs bg-primary-surface text-on-primary-surface border border-border">Live Gemini</span>
+              </header>
+
+              <!-- 1-Line Input + Solid Cobalt Button -->
+              <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-sm">
+                <input id="ai-question-input" type="text" placeholder="Ask about this signal or risk veto..." aria-label="Ask about this signal or risk veto" class="flex-1 px-md py-sm rounded-sm bg-surface text-on-surface border border-border placeholder:text-ink-muted font-body text-body-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors duration-state-change ease-state-change">
+                <button id="explain-decision-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-sm px-lg py-sm rounded-sm bg-primary text-on-primary border border-primary hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change shrink-0">
+                  <span data-design-text-token="label-md" class="font-label text-label-md">Explain This Decision</span>
+                </button>
+              </div>
+
+              <!-- 3 Concise Grounded Bullet Points -->
+              <ul id="ai-bullets" class="flex flex-col gap-sm pl-lg list-disc text-body-sm text-slate tabular-nums">
+                <li>
+                  <strong class="font-semibold text-on-surface">Trend Dominance:</strong> EMA20/50 trend factor (+0.825 raw score, 35% weight) contributed +0.289—accounting for 84.3% of the +0.343 composite score.
+                </li>
+                <li>
+                  <strong class="font-semibold text-on-surface">Gate &amp; Threshold Clearance:</strong> Composite score +0.343 cleared the +0.25 entry threshold while ATR14/Close remained at 1.95%, well below the 3.50% volatility veto.
+                </li>
+                <li>
+                  <strong class="font-semibold text-on-surface">Bounded Risk Sizing:</strong> Simulation sizes 10 shares ($2,466.71 notional) with a -4.0% stop ($236.80) and +8.0% target ($266.40), capping max trade risk at $98.67 (0.99%).
+                </li>
+              </ul>
+
+              <footer class="pt-sm border-t border-border">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-ink-muted">
+                  Read-only commentary grounded in deterministic engine outputs. Does not control signals or risk gates.
+                </span>
+              </footer>
+            </article>
+
+          </div>
+
+          <!-- RIGHT COLUMN (~37.5%) -->
+          <div class="lg:col-span-3 flex flex-col gap-lg">
+
+            <!-- 1. Five-Factor Breakdown Card -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="outlined" class="bg-surface text-on-surface border border-border rounded p-xl flex flex-col gap-lg">
+              <header class="flex flex-col gap-xs">
+                <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Five-Factor Breakdown</h2>
+                <p data-design-text-token="label-md" class="font-label text-label-md text-ink-muted">4 Directional Factors — Sum of Weights = 100%</p>
+              </header>
+
+              <!-- Section A: 4 Directional Factors with Diverging Bars (-1.0 to +1.0) -->
+              <div class="flex flex-col gap-lg">
+                <!-- Scale Header -->
+                <div class="flex items-center justify-between font-mono text-mono-sm text-ink-muted tabular-nums pb-xs border-b border-border">
+                  <span>-1.0</span>
+                  <span>0.0</span>
+                  <span>+1.0</span>
+                </div>
+
+                <!-- Factor 1: Trend (EMA20/50) | Wt 35% | Score +0.825 | Contrib +0.289 -->
+                <div class="flex flex-col gap-xs">
+                  <div class="flex items-center justify-between gap-sm">
+                    <span class="font-label text-label-md text-on-surface font-semibold">Trend (EMA20/50)</span>
+                    <span class="font-mono text-mono-sm text-ink-muted tabular-nums">Wt 35%</span>
+                  </div>
+                  <!-- Diverging Bar (+0.825 -> 41.25% right of center) -->
+                  <div class="relative h-2.5 w-full rounded-xs bg-surface-subtle border border-border overflow-hidden">
+                    <div class="absolute left-1/2 top-0 bottom-0 w-px bg-slate z-10" aria-hidden="true"></div>
+                    <div class="absolute left-1/2 top-0 bottom-0 bg-emerald" style="width: 41.25%;" aria-hidden="true"></div>
+                  </div>
+                  <div class="flex items-center justify-between font-label text-label-sm text-ink-muted tabular-nums">
+                    <span>Raw: +4.12%</span>
+                    <span>Score <strong class="text-on-surface">+0.825</strong> · Contrib <strong class="text-on-emerald-surface">+0.289</strong></span>
+                  </div>
+                </div>
+
+                <!-- Factor 2: Momentum (RSI14) | Wt 25% | Score +0.024 | Contrib +0.006 -->
+                <div class="flex flex-col gap-xs">
+                  <div class="flex items-center justify-between gap-sm">
+                    <span class="font-label text-label-md text-on-surface font-semibold">Momentum (RSI14)</span>
+                    <span class="font-mono text-mono-sm text-ink-muted tabular-nums">Wt 25%</span>
+                  </div>
+                  <!-- Diverging Bar (+0.024 -> 1.2% right of center) -->
+                  <div class="relative h-2.5 w-full rounded-xs bg-surface-subtle border border-border overflow-hidden">
+                    <div class="absolute left-1/2 top-0 bottom-0 w-px bg-slate z-10" aria-hidden="true"></div>
+                    <div class="absolute left-1/2 top-0 bottom-0 bg-emerald" style="width: 2%;" aria-hidden="true"></div>
+                  </div>
+                  <div class="flex items-center justify-between font-label text-label-sm text-ink-muted tabular-nums">
+                    <span>Raw: 51.2</span>
+                    <span>Score <strong class="text-on-surface">+0.024</strong> · Contrib <strong class="text-on-emerald-surface">+0.006</strong></span>
+                  </div>
+                </div>
+
+                <!-- Factor 3: Volume Confirmation | Wt 15% | Score 0.000 | Contrib +0.000 -->
+                <div class="flex flex-col gap-xs">
+                  <div class="flex items-center justify-between gap-sm">
+                    <span class="font-label text-label-md text-on-surface font-semibold">Volume Confirmation</span>
+                    <span class="font-mono text-mono-sm text-ink-muted tabular-nums">Wt 15%</span>
+                  </div>
+                  <!-- Diverging Bar (0.000 -> neutral center mark) -->
+                  <div class="relative h-2.5 w-full rounded-xs bg-surface-subtle border border-border overflow-hidden">
+                    <div class="absolute left-1/2 top-0 bottom-0 w-0.5 bg-slate z-10" aria-hidden="true"></div>
+                  </div>
+                  <div class="flex items-center justify-between font-label text-label-sm text-ink-muted tabular-nums">
+                    <span>Raw: 1.00x</span>
+                    <span>Score <strong class="text-on-surface">0.000</strong> · Contrib <strong class="text-slate">+0.000</strong></span>
+                  </div>
+                </div>
+
+                <!-- Factor 4: Breakout Conviction | Wt 25% | Score +0.191 | Contrib +0.048 -->
+                <div class="flex flex-col gap-xs">
+                  <div class="flex items-center justify-between gap-sm">
+                    <span class="font-label text-label-md text-on-surface font-semibold">Breakout Conviction</span>
+                    <span class="font-mono text-mono-sm text-ink-muted tabular-nums">Wt 25%</span>
+                  </div>
+                  <!-- Diverging Bar (+0.191 -> 9.55% right of center) -->
+                  <div class="relative h-2.5 w-full rounded-xs bg-surface-subtle border border-border overflow-hidden">
+                    <div class="absolute left-1/2 top-0 bottom-0 w-px bg-slate z-10" aria-hidden="true"></div>
+                    <div class="absolute left-1/2 top-0 bottom-0 bg-emerald" style="width: 9.55%;" aria-hidden="true"></div>
+                  </div>
+                  <div class="flex items-center justify-between font-label text-label-sm text-ink-muted tabular-nums">
+                    <span>Raw: 69.1%</span>
+                    <span>Score <strong class="text-on-surface">+0.191</strong> · Contrib <strong class="text-on-emerald-surface">+0.048</strong></span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Section B: VISUALLY SEPARATE Bordered Sub-Card for Volatility Risk Gate -->
+              <div class="rounded border border-border bg-canvas overflow-hidden">
+                <div class="px-md py-sm bg-surface-subtle border-b border-border flex items-center gap-xs">
+                  <span class="material-symbols-outlined text-amber text-title-sm" aria-hidden="true">shield</span>
+                  <span class="font-label text-label-sm text-on-surface-subtle font-semibold">
+                    Volatility Risk Gate (Separate — Not a Directional Score)
+                  </span>
+                </div>
+                <div class="p-md flex flex-col gap-md">
+                  <div class="flex items-center justify-between gap-sm">
+                    <div class="flex flex-col">
+                      <span class="font-label text-label-sm text-ink-muted">ATR14 / Close</span>
+                      <span class="font-metric text-metric-md text-on-surface tabular-nums">1.95%</span>
+                    </div>
+                    <div class="flex flex-col text-right">
+                      <span class="font-label text-label-sm text-ink-muted">Veto Threshold</span>
+                      <span class="font-metric text-metric-md text-on-amber-surface tabular-nums">3.50%</span>
+                    </div>
+                  </div>
+
+                  <!-- Horizontal Gauge Bar (0% to 5.0%, marker at 3.50% = 70%, fill at 1.95% = 39%) -->
+                  <div class="flex flex-col gap-xs">
+                    <div class="relative h-2.5 w-full rounded-xs bg-surface border border-border overflow-hidden">
+                      <div class="h-full bg-emerald" style="width: 39%;" aria-hidden="true"></div>
+                      <div class="absolute top-0 bottom-0 w-0.5 bg-amber z-10" style="left: 70%;" aria-hidden="true"></div>
+                    </div>
+                    <div class="flex items-center justify-between font-mono text-mono-sm text-ink-muted tabular-nums">
+                      <span>0.00%</span>
+                      <span class="text-on-amber-surface">3.50% Veto</span>
+                      <span>5.00%</span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-xs bg-emerald-surface text-on-emerald-surface border border-emerald">
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">CLEAR (Below 3.50% Veto)</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- 2. Risk Preview Card (2x3 Metric Grid) -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="outlined" class="bg-surface text-on-surface border border-border rounded p-xl flex flex-col gap-md">
+              <header class="flex items-center justify-between gap-sm">
+                <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Risk Preview</h2>
+                <span class="font-label text-label-sm text-ink-muted">Simulated Sizing</span>
+              </header>
+
+              <div class="grid grid-cols-2 gap-md pt-xs">
+                <div class="p-md rounded-sm bg-canvas border border-border flex flex-col gap-xs">
+                  <span class="font-label text-label-sm text-ink-muted">Simulated Size</span>
+                  <span class="font-title text-title-sm text-on-surface tabular-nums">10 shares ($2,466.71)</span>
+                </div>
+                <div class="p-md rounded-sm bg-canvas border border-border flex flex-col gap-xs">
+                  <span class="font-label text-label-sm text-ink-muted">Stop-Loss</span>
+                  <span class="font-title text-title-sm text-on-red-surface tabular-nums">$236.80 (-4.0%)</span>
+                </div>
+                <div class="p-md rounded-sm bg-canvas border border-border flex flex-col gap-xs">
+                  <span class="font-label text-label-sm text-ink-muted">Take-Profit</span>
+                  <span class="font-title text-title-sm text-on-emerald-surface tabular-nums">$266.40 (+8.0%)</span>
+                </div>
+                <div class="p-md rounded-sm bg-canvas border border-border flex flex-col gap-xs">
+                  <span class="font-label text-label-sm text-ink-muted">Max Risk/Trade</span>
+                  <span class="font-title text-title-sm text-on-surface tabular-nums">$98.67 (0.99%)</span>
+                </div>
+                <div class="p-md rounded-sm bg-canvas border border-border flex flex-col gap-xs">
+                  <span class="font-label text-label-sm text-ink-muted">Portfolio Exposure</span>
+                  <span class="font-title text-title-sm text-on-surface tabular-nums">24.67% (Max 50%)</span>
+                </div>
+                <div class="p-md rounded-sm bg-canvas border border-border flex flex-col gap-xs">
+                  <span class="font-label text-label-sm text-ink-muted">Drawdown Circuit Breaker</span>
+                  <span class="font-title text-title-sm text-on-surface tabular-nums">10.0% Limit</span>
+                </div>
+              </div>
+            </article>
+
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const jumpButtons = document.querySelectorAll('.quick-jump-pill');
+      const dateSelect = document.getElementById('historical-date-select');
+      const topbarDate = document.getElementById('topbar-date');
+      const explainBtn = document.getElementById('explain-decision-btn');
+      const questionInput = document.getElementById('ai-question-input');
+      const aiBullets = document.getElementById('ai-bullets');
+
+      function setActiveJump(dateVal) {
+        jumpButtons.forEach((btn) => {
+          const isMatch = btn.getAttribute('data-jump-date') === dateVal;
+          btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+          if (isMatch) {
+            btn.className = 'quick-jump-pill px-md py-xs rounded-sm border border-primary bg-primary text-on-primary font-label text-label-sm tabular-nums transition-colors duration-state-change ease-state-change';
+          } else {
+            btn.className = 'quick-jump-pill px-md py-xs rounded-sm border border-border bg-surface text-slate hover:bg-surface-subtle hover:text-on-surface font-label text-label-sm tabular-nums transition-colors duration-state-change ease-state-change';
+          }
+        });
+        if (dateSelect) dateSelect.value = dateVal;
+        if (topbarDate) topbarDate.textContent = dateVal;
+      }
+
+      jumpButtons.forEach((btn) => {
+        btn.addEventListener('click', function () {
+          setActiveJump(this.getAttribute('data-jump-date'));
+        });
+      });
+
+      if (dateSelect) {
+        dateSelect.addEventListener('change', function () {
+          setActiveJump(this.value);
+        });
+      }
+
+      if (explainBtn && questionInput && aiBullets) {
+        explainBtn.addEventListener('click', function () {
+          const q = questionInput.value.trim();
+          if (q.length > 0) {
+            const firstBullet = aiBullets.querySelector('li');
+            if (firstBullet) {
+              firstBullet.innerHTML = '<strong class="font-semibold text-on-surface">Query Response:</strong> Trend (+0.289) and Breakout (+0.048) drive the +0.343 score above the +0.25 entry gate, while 1.95% ATR14/Close clears the 3.50% veto.';
+            }
+          }
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

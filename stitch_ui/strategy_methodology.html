@@ -1,0 +1,474 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Strategy &amp; Methodology — Trading Decision Lab</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#2563EB',
+        'on-primary': '#FFFFFF',
+        'primary-surface': '#EFF6FF',
+        'on-primary-surface': '#1D4ED8',
+        'canvas': '#F8FAFC',
+        'on-canvas': '#0F172A',
+        'surface': '#FFFFFF',
+        'on-surface': '#0F172A',
+        'surface-subtle': '#F1F5F9',
+        'on-surface-subtle': '#334155',
+        'border': '#E2E8F0',
+        'sidebar': '#0F172A',
+        'on-sidebar': '#F8FAFC',
+        'sidebar-border': '#1E293B',
+        'sidebar-muted': '#94A3B8',
+        'sidebar-active': '#1E293B',
+        'emerald': '#059669',
+        'emerald-surface': '#ECFDF5',
+        'on-emerald-surface': '#065F46',
+        'red': '#DC2626',
+        'red-surface': '#FEF2F2',
+        'on-red-surface': '#991B1B',
+        'amber': '#D97706',
+        'amber-surface': '#FFFBEB',
+        'on-amber-surface': '#92400E',
+        'slate': '#475569',
+        'slate-surface': '#F1F5F9',
+        'on-slate-surface': '#334155',
+        'ink-muted': '#64748B',
+      },
+      borderRadius: {
+        'xs': '4px',
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'section': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'metric': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['16px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'metric-xl': ['28px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'metric-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'panel-toggle': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-toggle': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-toggle': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-canvas text-on-canvas font-body antialiased">
+
+  <div class="min-h-[1024px] flex bg-canvas" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Persistent Left Sidebar (240px) — Verbatim Shell Parity -->
+    <aside class="w-60 shrink-0 min-h-[1024px] bg-sidebar border-r border-sidebar-border flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div>
+        <!-- Brand Header -->
+        <div class="h-14 px-lg flex items-center gap-sm border-b border-sidebar-border">
+          <div class="w-6 h-6 rounded-xs bg-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-on-primary text-title-sm" aria-hidden="true">candlestick_chart</span>
+          </div>
+          <span class="font-title text-title-sm text-on-sidebar tracking-tight">Trading Decision Lab</span>
+        </div>
+
+        <!-- Primary Navigation (3 items) -->
+        <nav aria-label="Primary Navigation" class="p-md flex flex-col gap-xs">
+          <a href="../decision-dashboard/DecisionDashboard.html" class="flex items-center gap-md px-md py-sm rounded-sm text-sidebar-muted hover:text-on-sidebar hover:bg-sidebar-active transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">analytics</span>
+            <span class="font-label text-label-md">Decision Dashboard</span>
+          </a>
+          <a href="../backtest-results/BacktestResults.html" class="flex items-center gap-md px-md py-sm rounded-sm text-sidebar-muted hover:text-on-sidebar hover:bg-sidebar-active transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">query_stats</span>
+            <span class="font-label text-label-md">Backtest Results</span>
+          </a>
+          <a href="#strategy-methodology" aria-current="page" class="flex items-center gap-md px-md py-sm rounded-sm bg-sidebar-active text-on-sidebar border border-sidebar-border transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-headline-md text-primary" aria-hidden="true">menu_book</span>
+            <span class="font-label text-label-md">Strategy &amp; Methodology</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Sidebar Footer -->
+      <div class="p-lg border-t border-sidebar-border flex flex-col gap-sm">
+        <div class="flex items-center justify-between">
+          <span class="font-label text-label-sm text-sidebar-muted">Historical Simulation</span>
+        </div>
+        <div class="flex items-center gap-sm">
+          <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="API Connected" class="inline-block w-2 h-2 rounded-full bg-emerald shrink-0"></span>
+          <span class="font-label text-label-sm text-on-sidebar">API Connected</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Analytical Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col bg-canvas">
+
+      <!-- Top Bar (Exact Shell Parity) -->
+      <header class="h-14 px-2xl bg-surface border-b border-border flex items-center justify-between gap-lg shrink-0">
+        <div class="flex items-center gap-md">
+          <h1 class="font-headline text-headline-lg text-on-surface">Strategy &amp; Methodology</h1>
+          <span class="inline-flex items-center px-sm py-xs rounded-xs bg-surface-subtle text-on-surface-subtle border border-border font-label text-label-md">
+            AAPL — US Stocks
+          </span>
+          <span class="font-mono text-mono-sm text-slate tabular-nums">2023-12-26 → 2026-12-24</span>
+        </div>
+
+        <div class="flex items-center gap-sm">
+          <span class="inline-flex items-center px-md py-xs rounded-full bg-surface-subtle text-slate border border-border font-label text-label-sm">
+            Simulation Mode
+          </span>
+          <span class="inline-flex items-center px-md py-xs rounded-full bg-surface-subtle text-slate border border-border font-label text-label-sm">
+            Historical Daily Data
+          </span>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="flex-1 p-2xl flex flex-col gap-xl max-w-screen-2xl">
+
+        <!-- Section 1: Data Overview & Chronological Split Timeline -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="outlined" class="bg-surface text-on-surface border border-border rounded p-xl flex flex-col gap-lg">
+          <header class="flex items-center justify-between gap-md">
+            <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">
+              Data Overview &amp; Chronological Split Timeline
+            </h2>
+            <span class="font-label text-label-sm text-ink-muted">Strict Out-of-Time Partitioning</span>
+          </header>
+
+          <!-- Top 4 Compact Stats -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-md">
+            <div class="p-md rounded-sm bg-canvas border border-border flex flex-col gap-xs">
+              <span class="font-label text-label-sm text-ink-muted">Ticker</span>
+              <span class="font-title text-title-sm text-on-surface">AAPL (US Stocks)</span>
+            </div>
+            <div class="p-md rounded-sm bg-canvas border border-border flex flex-col gap-xs">
+              <span class="font-label text-label-sm text-ink-muted">Source</span>
+              <span class="font-mono text-mono-sm text-on-surface">yfinance (auto_adjust=True, CSV cached)</span>
+            </div>
+            <div class="p-md rounded-sm bg-canvas border border-border flex flex-col gap-xs">
+              <span class="font-label text-label-sm text-ink-muted">Range</span>
+              <span class="font-title text-title-sm text-on-surface tabular-nums">2023-12-26 → 2026-12-24 (753 trading days)</span>
+            </div>
+            <div class="p-md rounded-sm bg-canvas border border-border flex flex-col gap-xs">
+              <span class="font-label text-label-sm text-ink-muted">Quality Checks</span>
+              <div>
+                <span class="inline-flex items-center px-sm py-xs rounded-xs bg-emerald-surface text-on-emerald-surface border border-emerald font-label text-label-sm tabular-nums">
+                  0 Missing · 0 Duplicates · 0 Invalid OHLC
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Proportional 60% / 20% / 20% Split Timeline Bar (5-column grid = 3 + 1 + 1) -->
+          <div class="flex flex-col gap-sm pt-xs">
+            <div class="grid grid-cols-5 gap-xs h-3 w-full" role="img" aria-label="Chronological split bar: 60% Development, 20% Validation, 20% Unseen Final Test">
+              <div class="col-span-3 rounded-xs bg-slate" title="Development (60%)"></div>
+              <div class="col-span-1 rounded-xs bg-primary" title="Validation (20%)"></div>
+              <div class="col-span-1 rounded-xs bg-on-primary-surface" title="Unseen Final Test (20%)"></div>
+            </div>
+
+            <!-- Zero-Overlap Legend Row -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-md pt-xs">
+              <div class="flex items-center gap-sm">
+                <span class="w-2.5 h-2.5 rounded-xs bg-slate shrink-0" aria-hidden="true"></span>
+                <span class="font-label text-label-md text-on-surface tabular-nums">
+                  Development <span class="text-ink-muted">(60% · 451 rows · 2023-12-26 to 2025-10-13)</span>
+                </span>
+              </div>
+              <div class="flex items-center gap-sm">
+                <span class="w-2.5 h-2.5 rounded-xs bg-primary shrink-0" aria-hidden="true"></span>
+                <span class="font-label text-label-md text-on-surface tabular-nums">
+                  Validation <span class="text-ink-muted">(20% · 151 rows · 2025-10-14 to 2026-05-20)</span>
+                </span>
+              </div>
+              <div class="flex items-center gap-sm">
+                <span class="w-2.5 h-2.5 rounded-xs bg-on-primary-surface shrink-0" aria-hidden="true"></span>
+                <span class="font-label text-label-md text-on-surface tabular-nums inline-flex items-center gap-xs">
+                  <span>Unseen Final Test</span>
+                  <span class="material-symbols-outlined text-label-md text-on-primary-surface" aria-hidden="true">lock</span>
+                  <span class="text-ink-muted">(20% · 151 rows · 2026-05-21 to 2026-12-24)</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Section 2: Factor Configuration (Read-Only Table Card) -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="outlined" class="bg-surface text-on-surface border border-border rounded p-xl flex flex-col gap-md">
+          <header class="flex flex-wrap items-center justify-between gap-md">
+            <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">
+              Factor Configuration (Read-Only)
+            </h2>
+            <span class="inline-flex items-center px-sm py-xs rounded-xs bg-primary-surface text-on-primary-surface border border-border font-label text-label-sm tabular-nums">
+              Directional Weights Sum = 100%
+            </span>
+          </header>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-border font-label text-label-sm text-ink-muted">
+                  <th class="py-sm pr-md font-medium">Factor</th>
+                  <th class="py-sm px-sm font-medium">Role</th>
+                  <th class="py-sm px-sm font-medium">Formula Summary</th>
+                  <th class="py-sm px-sm font-medium">Rationale</th>
+                  <th class="py-sm pl-sm font-medium text-right">Weight / Gate</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border font-body text-body-sm tabular-nums">
+                <tr>
+                  <td class="py-md pr-md font-semibold text-on-surface">Trend</td>
+                  <td class="py-md px-sm">
+                    <span class="inline-flex items-center px-sm py-xs rounded-xs bg-slate-surface text-on-slate-surface border border-border font-label text-label-sm">Directional</span>
+                  </td>
+                  <td class="py-md px-sm font-mono text-mono-sm text-on-surface">(EMA20 - EMA50) / EMA50 clipped to [-1, +1]</td>
+                  <td class="py-md px-sm text-slate">Captures medium-term regime direction</td>
+                  <td class="py-md pl-sm text-right font-mono text-mono-sm font-semibold text-on-surface">35%</td>
+                </tr>
+                <tr>
+                  <td class="py-md pr-md font-semibold text-on-surface">Momentum</td>
+                  <td class="py-md px-sm">
+                    <span class="inline-flex items-center px-sm py-xs rounded-xs bg-slate-surface text-on-slate-surface border border-border font-label text-label-sm">Directional</span>
+                  </td>
+                  <td class="py-md px-sm font-mono text-mono-sm text-on-surface">(RSI14 - 50) / 25 clipped to [-1, +1]</td>
+                  <td class="py-md px-sm text-slate">Measures directional speed without chasing extremes</td>
+                  <td class="py-md pl-sm text-right font-mono text-mono-sm font-semibold text-on-surface">25%</td>
+                </tr>
+                <tr>
+                  <td class="py-md pr-md font-semibold text-on-surface">Volume</td>
+                  <td class="py-md px-sm">
+                    <span class="inline-flex items-center px-sm py-xs rounded-xs bg-slate-surface text-on-slate-surface border border-border font-label text-label-sm">Directional</span>
+                  </td>
+                  <td class="py-md px-sm font-mono text-mono-sm text-on-surface">Direction-signed Volume / 20d Avg</td>
+                  <td class="py-md px-sm text-slate">Confirms participation on up vs down days</td>
+                  <td class="py-md pl-sm text-right font-mono text-mono-sm font-semibold text-on-surface">15%</td>
+                </tr>
+                <tr>
+                  <td class="py-md pr-md font-semibold text-on-surface">Breakout Conviction (Bonus)</td>
+                  <td class="py-md px-sm">
+                    <span class="inline-flex items-center px-sm py-xs rounded-xs bg-slate-surface text-on-slate-surface border border-border font-label text-label-sm">Directional</span>
+                  </td>
+                  <td class="py-md px-sm font-mono text-mono-sm text-on-surface">0.6*20d Channel Pos + 0.4*Close Location</td>
+                  <td class="py-md px-sm text-slate">Rewards genuine closes near highs, filters fake spikes</td>
+                  <td class="py-md pl-sm text-right font-mono text-mono-sm font-semibold text-on-surface">25%</td>
+                </tr>
+                <tr class="bg-canvas">
+                  <td class="py-md pr-md font-semibold text-on-surface">Volatility Risk Gate</td>
+                  <td class="py-md px-sm">
+                    <span class="inline-flex items-center px-sm py-xs rounded-xs bg-amber-surface text-on-amber-surface border border-amber font-label text-label-sm">Risk Gate</span>
+                  </td>
+                  <td class="py-md px-sm font-mono text-mono-sm text-on-surface">ATR14 / Close (Separate)</td>
+                  <td class="py-md px-sm text-slate">Vetoes entries during turbulent regimes</td>
+                  <td class="py-md pl-sm text-right font-mono text-mono-sm font-semibold text-on-amber-surface">Veto &gt;= 3.50%</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <!-- Section 3: Two-Column Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-xl items-stretch">
+
+          <!-- Left Card: Risk Controls, Costs & Frozen Hash -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="outlined" class="bg-surface text-on-surface border border-border rounded p-xl flex flex-col justify-between gap-lg">
+            <div class="flex flex-col gap-md">
+              <header class="flex items-center justify-between gap-sm">
+                <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">
+                  Risk Controls, Costs &amp; Frozen Hash
+                </h2>
+                <span class="font-label text-label-sm text-ink-muted">Immutable Parameters</span>
+              </header>
+
+              <div class="grid grid-cols-2 gap-sm tabular-nums">
+                <div class="p-md rounded-sm bg-canvas border border-border flex items-center justify-between gap-sm">
+                  <span class="font-label text-label-sm text-ink-muted">Stop-Loss</span>
+                  <span class="font-mono text-mono-sm font-semibold text-on-red-surface">4.0%</span>
+                </div>
+                <div class="p-md rounded-sm bg-canvas border border-border flex items-center justify-between gap-sm">
+                  <span class="font-label text-label-sm text-ink-muted">Take-Profit</span>
+                  <span class="font-mono text-mono-sm font-semibold text-on-emerald-surface">8.0%</span>
+                </div>
+                <div class="p-md rounded-sm bg-canvas border border-border flex items-center justify-between gap-sm">
+                  <span class="font-label text-label-sm text-ink-muted">Risk / Trade</span>
+                  <span class="font-mono text-mono-sm font-semibold text-on-surface">1.0%</span>
+                </div>
+                <div class="p-md rounded-sm bg-canvas border border-border flex items-center justify-between gap-sm">
+                  <span class="font-label text-label-sm text-ink-muted">Max Exposure</span>
+                  <span class="font-mono text-mono-sm font-semibold text-on-surface">50.0%</span>
+                </div>
+                <div class="p-md rounded-sm bg-canvas border border-border flex items-center justify-between gap-sm">
+                  <span class="font-label text-label-sm text-ink-muted">Max Drawdown CB</span>
+                  <span class="font-mono text-mono-sm font-semibold text-on-surface">10.0%</span>
+                </div>
+                <div class="p-md rounded-sm bg-canvas border border-border flex items-center justify-between gap-sm">
+                  <span class="font-label text-label-sm text-ink-muted">Monthly Target</span>
+                  <span class="font-mono text-mono-sm font-semibold text-on-primary-surface">3.0%</span>
+                </div>
+                <div class="p-md rounded-sm bg-canvas border border-border flex items-center justify-between gap-sm">
+                  <span class="font-label text-label-sm text-ink-muted">Commission</span>
+                  <span class="font-mono text-mono-sm text-on-surface">0.10% / side</span>
+                </div>
+                <div class="p-md rounded-sm bg-canvas border border-border flex items-center justify-between gap-sm">
+                  <span class="font-label text-label-sm text-ink-muted">Slippage</span>
+                  <span class="font-mono text-mono-sm text-on-surface">0.05% / side</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-md rounded-sm bg-surface-subtle border border-border flex items-center justify-between gap-md">
+              <span class="font-label text-label-sm text-slate">Frozen SHA-256 Config Hash</span>
+              <code class="font-mono text-mono-sm text-on-surface tabular-nums">26685ca2...5fc72f</code>
+            </div>
+          </article>
+
+          <!-- Right Card: Honest Limitations & AI Isolation -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="outlined" class="bg-surface text-on-surface border border-border rounded p-xl flex flex-col justify-between gap-lg">
+            <div class="flex flex-col gap-md">
+              <header class="flex items-center justify-between gap-sm">
+                <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">
+                  Honest Limitations &amp; AI Isolation
+                </h2>
+                <span class="font-label text-label-sm text-ink-muted">Scope Boundaries</span>
+              </header>
+
+              <ul class="flex flex-col gap-sm pl-lg list-disc font-body text-body-sm text-slate">
+                <li>
+                  <strong class="font-semibold text-on-surface">Single-Stock Scope (AAPL):</strong> Parameters are evaluated on AAPL only and do not generalize across sectors or small-cap equities.
+                </li>
+                <li>
+                  <strong class="font-semibold text-on-surface">Daily OHLCV Only:</strong> Uses end-of-day bars without intraday order-book depth, earnings gap auctions, or dividend timing adjustments beyond auto_adjust.
+                </li>
+                <li>
+                  <strong class="font-semibold text-on-surface">Simplified Cost Model:</strong> Fixed 0.10% commission + 0.05% slippage per side approximates retail/small-lot execution, not institutional market impact.
+                </li>
+                <li>
+                  <strong class="font-semibold text-on-surface">Fixed Risk Rules:</strong> Static -4.0% stop-loss, +8.0% take-profit, and 3.50% ATR veto thresholds do not adapt dynamically across macro regimes.
+                </li>
+                <li>
+                  <strong class="font-semibold text-on-surface">2-Year Sample Size:</strong> 753 total trading days (151 validation rows) yields low trade counts (5 closed trades), limiting statistical power.
+                </li>
+              </ul>
+            </div>
+
+            <!-- Subtle Bordered AI Isolation Callout -->
+            <div class="p-md rounded-sm bg-primary-surface border border-border flex items-start gap-sm">
+              <span class="material-symbols-outlined text-title-sm text-on-primary-surface shrink-0" aria-hidden="true">security</span>
+              <p class="font-body text-body-sm text-on-primary-surface text-pretty">
+                <strong class="font-semibold">AI Isolation Guarantee:</strong> The AI Research Analyst is strictly read-only and never controls trading signals, risk gates, or backtest math.
+              </p>
+            </div>
+          </article>
+        </div>
+
+        <!-- Section 4: AI Development Log (Full-Width White Card) -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="outlined" class="bg-surface text-on-surface border border-border rounded p-xl flex flex-col gap-md">
+          <header class="flex items-center justify-between gap-md">
+            <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">
+              AI Development Log
+            </h2>
+            <span class="font-label text-label-sm text-ink-muted">Engineering Audit Trail</span>
+          </header>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-border font-label text-label-sm text-ink-muted">
+                  <th class="py-sm pr-md font-medium">Task / Feature</th>
+                  <th class="py-sm px-md font-medium">How AI Was Used</th>
+                  <th class="py-sm px-md font-medium">What AI Got Wrong</th>
+                  <th class="py-sm pl-md font-medium">What We Changed / Rejected</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border font-body text-body-sm">
+                <tr>
+                  <td class="py-md pr-md font-semibold text-on-surface align-top">yfinance MultiIndex cleanup</td>
+                  <td class="py-md px-md text-slate align-top">Drafted initial OHLCV CSV loader and column normalization helper.</td>
+                  <td class="py-md px-md text-on-red-surface align-top">Assumed flat single-level columns; broke on yfinance 0.2+ MultiIndex tuples.</td>
+                  <td class="py-md pl-md text-on-surface align-top">Added explicit MultiIndex flattening and schema assertion before caching CSV.</td>
+                </tr>
+                <tr>
+                  <td class="py-md pr-md font-semibold text-on-surface align-top">bool(NaN) warmup fix</td>
+                  <td class="py-md px-md text-slate align-top">Generated initial indicator warmup guard for EMA50 and ATR14 rows.</td>
+                  <td class="py-md px-md text-on-red-surface align-top">Used <code class="font-mono text-mono-sm">if atr_val:</code> where <code class="font-mono text-mono-sm">bool(NaN)</code> evaluates truthy in Python.</td>
+                  <td class="py-md pl-md text-on-surface align-top">Replaced with explicit <code class="font-mono text-mono-sm">pd.notna()</code> checks and 50-bar warmup slice.</td>
+                </tr>
+                <tr>
+                  <td class="py-md pr-md font-semibold text-on-surface align-top">Rejecting runtime LLM trading signals</td>
+                  <td class="py-md px-md text-slate align-top">Proposed using an LLM prompt to score daily news sentiment alongside technicals.</td>
+                  <td class="py-md px-md text-on-red-surface align-top">Introduced non-deterministic outputs and severe historical look-ahead bias risk.</td>
+                  <td class="py-md pl-md text-on-surface align-top">Rejected runtime LLM signals; isolated Gemini to read-only post-hoc explanation.</td>
+                </tr>
+                <tr>
+                  <td class="py-md pr-md font-semibold text-on-surface align-top">Cutting multi-stock scope</td>
+                  <td class="py-md px-md text-slate align-top">Scaffolded a 10-ticker portfolio allocator and cross-sectional ranker.</td>
+                  <td class="py-md px-md text-on-red-surface align-top">Added survivorship-bias risk and diluted validation depth under deadline constraints.</td>
+                  <td class="py-md pl-md text-on-surface align-top">Cut multi-stock allocator; locked scope to single-ticker AAPL with strict split hashing.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+      </main>
+    </div>
+  </div>
+
+
+
+</body></html>

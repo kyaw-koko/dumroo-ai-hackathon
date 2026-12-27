@@ -5,6 +5,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
@@ -75,3 +76,21 @@ def test_security_allowlists_and_error_responses() -> None:
         assert client.get("/api/dashboard?ticker=AAPL&date=2099-01-01").status_code == 404
         assert client.get("/api/backtest?ticker=AAPL&dataset=DEV").status_code == 422
         assert client.get("/api/strategy?ticker=NVDA").status_code == 400
+
+
+def test_cors_allowlist_and_global_500_handler(monkeypatch: pytest.MonkeyPatch) -> None:
+    with TestClient(api.app) as client:
+        ok_cors = client.get("/api/health", headers={"Origin": "http://localhost:3000"})
+        assert ok_cors.headers.get("access-control-allow-origin") == "http://localhost:3000"
+
+        bad_cors = client.get("/api/health", headers={"Origin": "https://evil.example.com"})
+        assert "access-control-allow-origin" not in bad_cors.headers
+
+    def _boom():
+        raise RuntimeError("sensitive internal detail")
+
+    with TestClient(api.app, raise_server_exceptions=False) as err_client:
+        monkeypatch.setattr(api, "_get_store", _boom)
+        res = err_client.get("/api/health")
+        assert res.status_code == 500
+        assert res.json() == {"detail": "Internal server error"}

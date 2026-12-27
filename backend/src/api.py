@@ -16,6 +16,12 @@ from typing import Any, Literal
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+
+try:
+    from ai_analyst import analyze_backtest, analyze_decision
+except ImportError:
+    from backend.src.ai_analyst import analyze_backtest, analyze_decision
 
 RESULTS_PATH = Path(__file__).resolve().parents[2] / "data" / "results.json"
 DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -83,7 +89,7 @@ app = FastAPI(
 )
 
 _allowed_origins = ["http://localhost:3000", "http://127.0.0.1:3000"]
-_extra_origin = os.getenv("FRONTEND_ORIGIN", "").strip()
+_extra_origin = os.getenv("FRONTEND_ORIGIN", "").strip().rstrip("/")
 if _extra_origin and _extra_origin != "*":
     _allowed_origins.append(_extra_origin)
 
@@ -91,9 +97,17 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=_allowed_origins,
     allow_credentials=False,
-    allow_methods=["GET"],
+    allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
+
+
+class AnalyzeRequest(BaseModel):
+    ticker: Literal["AAPL"] = "AAPL"
+    mode: Literal["decision", "backtest"]
+    date: str | None = None
+    dataset: Literal["VALIDATION", "UNSEEN_FINAL_TEST"] | None = None
+    question: str | None = Field(default=None, max_length=240)
 
 
 @app.exception_handler(Exception)
@@ -174,6 +188,55 @@ def get_dashboard(
     }
 
 
+_KPI_KEYS = (
+    "start_date",
+    "end_date",
+    "trading_days",
+    "initial_capital",
+    "final_equity",
+    "net_profit",
+    "total_return_pct",
+    "buy_and_hold_final_equity",
+    "buy_and_hold_return_pct",
+    "excess_return_pct",
+    "closed_trades_count",
+    "winning_trades",
+    "losing_trades",
+    "win_rate",
+    "win_rate_display",
+    "max_drawdown_pct",
+    "total_fees_paid",
+    "has_open_position",
+    "open_position",
+    "monthly_target_pct",
+    "monthly_target_hit_count",
+    "total_months",
+    "monthly_target_achievement_pct",
+)
+
+
+def _extract_backtest_summary(
+    snap: dict[str, Any],
+    dataset: Literal["VALIDATION", "UNSEEN_FINAL_TEST"],
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    cfg = snap["config"]
+    is_unseen = dataset == "UNSEEN_FINAL_TEST"
+    report = snap["unseen_final_test"] if is_unseen else snap["validation_backtest"]
+    summary = {
+        "ticker": snap["ticker"],
+        "dataset": dataset,
+        "is_frozen_unseen": is_unseen,
+        "config_hash": report["config_hash"],
+        "kpis": {k: report[k] for k in _KPI_KEYS},
+        "cost_assumptions": {
+            "commission_pct": cfg["commission_pct"],
+            "slippage_pct": cfg["slippage_pct"],
+        },
+        "ablation_validation": None if is_unseen else snap["ablation_validation"],
+    }
+    return summary, report
+
+
 @app.get("/api/backtest")
 def get_backtest(
     ticker: str = Query("AAPL"),
@@ -181,53 +244,49 @@ def get_backtest(
 ) -> dict[str, Any]:
     normalized_ticker = _validate_ticker(ticker)
     store = _get_store()
-    snap = store["snapshot"]
-    cfg = snap["config"]
-
-    is_unseen = dataset == "UNSEEN_FINAL_TEST"
-    report = snap["unseen_final_test"] if is_unseen else snap["validation_backtest"]
-
-    kpi_keys = (
-        "start_date",
-        "end_date",
-        "trading_days",
-        "initial_capital",
-        "final_equity",
-        "net_profit",
-        "total_return_pct",
-        "buy_and_hold_final_equity",
-        "buy_and_hold_return_pct",
-        "excess_return_pct",
-        "closed_trades_count",
-        "winning_trades",
-        "losing_trades",
-        "win_rate",
-        "win_rate_display",
-        "max_drawdown_pct",
-        "total_fees_paid",
-        "has_open_position",
-        "open_position",
-        "monthly_target_pct",
-        "monthly_target_hit_count",
-        "total_months",
-        "monthly_target_achievement_pct",
-    )
-
+    summary, report = _extract_backtest_summary(store["snapshot"], dataset)
     return {
+        **summary,
         "ticker": normalized_ticker,
-        "dataset": dataset,
-        "is_frozen_unseen": is_unseen,
-        "config_hash": report["config_hash"],
-        "kpis": {k: report[k] for k in kpi_keys},
-        "cost_assumptions": {
-            "commission_pct": cfg["commission_pct"],
-            "slippage_pct": cfg["slippage_pct"],
-        },
         "equity_curve": report["equity_curve"],
         "monthly_returns": report["monthly_returns"],
         "trade_ledger": report["trade_ledger"],
-        "ablation_validation": None if is_unseen else snap["ablation_validation"],
     }
+
+
+@app.post("/api/ai/analyze")
+def post_ai_analyze(req: AnalyzeRequest) -> dict[str, Any]:
+    store = _get_store()
+    if req.mode == "decision":
+        if not req.date:
+            raise HTTPException(status_code=422, detail="date is required when mode is 'decision'.")
+        resolved_date = _resolve_date(req.date, store)
+        result = analyze_decision(store["decisions_by_date"][resolved_date], question=req.question)
+        return {"ticker": req.ticker, "mode": req.mode, "date": resolved_date, **result}
+
+    if req.dataset is None:
+        raise HTTPException(status_code=422, detail="dataset is required when mode is 'backtest'.")
+    summary, report = _extract_backtest_summary(store["snapshot"], req.dataset)
+    compact_context = {
+        **summary,
+        "monthly_returns": report["monthly_returns"],
+        "trade_summary": {
+            "closed_trades_count": report["closed_trades_count"],
+            "trades": [
+                {
+                    "trade_id": t["trade_id"],
+                    "entry_date": t["entry_date"],
+                    "exit_date": t["exit_date"],
+                    "net_pnl": t["net_pnl"],
+                    "return_pct": t["return_pct"],
+                    "exit_reason": t["exit_reason"],
+                }
+                for t in report["trade_ledger"]
+            ],
+        },
+    }
+    result = analyze_backtest(compact_context, question=req.question)
+    return {"ticker": req.ticker, "mode": req.mode, "dataset": req.dataset, **result}
 
 
 @app.get("/api/strategy")
@@ -275,7 +334,7 @@ def get_strategy(ticker: str = Query("AAPL")) -> dict[str, Any]:
             "name": "Volatility Risk Gate (ATR14 / Close)",
             "role": "Separate Risk Gate (Never Weighted)",
             "weight": None,
-            "formula": "ATR14 / Close >= 0.035 -> VOLATILITY_RISK_VETO (STAY OUT)",
+            "formula": f"ATR14 / Close >= {snap['config']['volatility_veto_threshold']:.3f} -> VOLATILITY_RISK_VETO (STAY OUT)",
             "rationale": "High volatility reflects risk rather than bearish direction; vetoes new entries during turbulent regimes.",
         },
     ]
@@ -300,6 +359,10 @@ def get_strategy(ticker: str = Query("AAPL")) -> dict[str, Any]:
         {
             "title": "Limited Sample Size (~3 Years / ~151 Days per Test Split)",
             "detail": "Validation and Unseen splits cover ~7 months each, so rare market regimes may be underrepresented.",
+        },
+        {
+            "title": "Read-Only AI Research Analyst Isolation",
+            "detail": "Optional Gemini commentary (/api/ai/analyze) only summarizes frozen engine outputs and cannot modify signals, weights, or risk vetoes.",
         },
     ]
 
