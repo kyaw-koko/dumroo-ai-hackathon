@@ -1,0 +1,21 @@
+[1. Landing on Decision Dashboard]
+        │  (Default: AAPL + နောက်ဆုံးရှိတဲ့ Historical Date + "Simulation Mode" badge)
+        ▼
+[2. Select Ticker & Historical Date]
+        │  (Price Chart + SMA20/50 + Decision Card ချက်ချင်း update ဖြစ်)
+        ▼
+[3. Read Decision Card & Short Explanation]
+        │  (BUY / SELL / STAY OUT / HOLD + Weighted Score + Entry Threshold)
+        ▼
+[4. Inspect "Why?" — 5-Factor Breakdown & Risk Veto]
+        │  • Directional Factors 4 ခု → -1 to +1 Diverging Bars
+        │  • Volatility → Risk Indicator / Veto Badge (သီးသန့်)
+        │  • Expand "Decision Logic" → Reason codes & formulas
+        ▼
+[5. Verify Risk Preview]
+        │  (Position size, Stop-loss, Take-profit, Max risk per trade)
+        ▼
+[6. Navigate to Backtest Results] ──► Strategy က အတိတ်မှာ တကယ်အလုပ်ဖြစ်/မဖြစ် စစ်
+        │
+        ▼
+[7. Navigate to Strategy & Data] ────► Weights/Rules ပြင် → Validation Backtest ပြန်စမ်း
